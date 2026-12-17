@@ -1,0 +1,35 @@
+Legion Touch · SteamOS Bluetooth input test
+
+1. In SteamOS Desktop Mode, extract the entire archive. Keep the bluetooth
+   folder next to LegionTouch.x86_64. Enable Bluetooth on both computers.
+2. Launch LegionTouch.x86_64. If the file manager refuses to run it, open a
+   terminal in the extracted folder and run:
+
+       chmod +x LegionTouch.x86_64
+       ./LegionTouch.x86_64
+
+3. Leave the controllers attached. On the handheld, choose Bluetooth input
+   test, then Start Bluetooth. Close Legion Touch on the Windows PC.
+4. On Windows 11, open Settings > Bluetooth & devices > Add device >
+   Bluetooth. Select Legion Touch and accept any pairing prompt on either
+   device. Tap Use <PC name> on the handheld when it appears.
+5. Open Notepad on Windows and type using the touchscreen. Try Shift+A and
+   Backspace. Swipe on the touchpad, test its buttons and two-finger scrolling,
+   and move the attached left stick to check that it also moves the cursor.
+6. Start a song on Windows. On the System page, test mute, play/pause,
+   previous, next, and volume steps. Brightness steps depend on the display
+   and the PC's handling of brightness keys.
+
+Windows uses its Bluetooth HID driver. There is no LAN pairing code for this
+mode. Bluetooth mode sends inputs to the focused app. Absolute sliders and
+launching app aliases still use the LAN host. Gamepad forwarding is deferred.
+
+If Windows can't see Legion Touch, make sure the handheld is in Desktop Mode
+and Bluetooth is on. If it shows an old Legion Touch pairing but doesn't
+connect, remove the pairing on both devices before testing again.
+
+For a failed test, capture the exact Windows pairing result and the status
+message on the handheld. Terminal output can include more details.
+
+This build includes the MIT-licensed dbus-next 0.2.3 wheel. Its license is
+included inside the wheel.

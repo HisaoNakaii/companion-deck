@@ -1,0 +1,30 @@
+{
+  "productName": "Legion Touch",
+  "identifier": "app.legiontouch.remote",
+  "version": "0.4.2-alpha.1",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Legion Touch",
+        "width": 1160,
+        "height": 740,
+        "minWidth": 660,
+        "minHeight": 440
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; style-src 'self' 'unsafe-inline'; img-src 'self' data: asset:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "resources": ["platform/**/*"],
+    "icon": ["icons/icon.ico", "icons/icon.png"]
+  }
+}

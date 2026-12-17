@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <title>Legion Touch</title>
+    <link rel="stylesheet" href="/src/launch.css" />
+  </head>
+  <body style="margin: 0; background: #0c1019">
+    <button id="launch" aria-label="Legion Touch · Skip introduction">
+      <span class="signature" aria-hidden="true">
+        <svg class="monogram" viewBox="0 0 106 79">
+          <defs>
+            <linearGradient id="ice" x1="0" y1="0" x2=".45" y2="1">
+              <stop stop-color="#b7fbff" />
+              <stop offset=".44" stop-color="#54e5ff" />
+              <stop offset="1" stop-color="#298eff" />
+            </linearGradient>
+            <linearGradient id="shine">
+              <stop stop-color="white" stop-opacity="0" />
+              <stop offset=".5" stop-color="#e9ffff" stop-opacity=".88" />
+              <stop offset="1" stop-color="white" stop-opacity="0" />
+            </linearGradient>
+            <clipPath id="lt-mark">
+              <path
+                d="M28 0h21L28 60h46l-7 19H0zM58 0h48l-7 19H85L74 51H53l11-32H51z"
+              />
+            </clipPath>
+          </defs>
+          <g class="left">
+            <path fill="url(#ice)" d="M28 0h21L28 60h46l-7 19H0z" />
+            <path fill="#3b78ff" opacity=".48" d="M0 79l28-19h46z" />
+          </g>
+          <g class="right">
+            <path fill="url(#ice)" d="M58 0h48l-7 19H85L74 51H53l11-32H51z" />
+            <path fill="#caffff" opacity=".33" d="M58 0h48L51 19z" />
+          </g>
+          <g clip-path="url(#lt-mark)">
+            <path
+              class="reflection"
+              fill="url(#shine)"
+              d="M12 0h32L16 79h-32Z"
+            />
+          </g>
+        </svg>
+        <span class="wordmark">Legion <span>Touch</span></span>
+      </span>
+      <span class="trace" aria-hidden="true"></span>
+    </button>
+    <div id="app" inert></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

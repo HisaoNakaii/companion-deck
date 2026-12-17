@@ -1,0 +1,903 @@
+<script lang="ts">
+  import { onMount } from "svelte";
+  import { invoke, isTauri } from "@tauri-apps/api/core";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import {
+    Keyboard as Keys,
+    SlidersHorizontal,
+    LayoutGrid,
+    Settings,
+    Maximize,
+    Minimize,
+    Monitor,
+    Wifi,
+    Touchpad,
+    Gamepad2,
+    Mouse,
+    X,
+    Search,
+    Radio,
+    Sun,
+    Volume2,
+    VolumeX,
+    SkipBack,
+    SkipForward,
+    Play,
+    Plus,
+    Minus,
+    ChevronDown,
+    ArrowRight,
+  } from "@lucide/svelte";
+  import Keyboard from "./Keyboard.svelte";
+  import Pad from "./Pad.svelte";
+  import Deck from "./Deck.svelte";
+  import { listen } from "@tauri-apps/api/event";
+  import {
+    controller,
+    gamepads,
+    choose,
+    receive,
+    diagnostic,
+    type NativeSnapshot,
+    type Device,
+  } from "./controller";
+  import ExitDialog from "./ExitDialog.svelte";
+  import TrackpadLayout from "./TrackpadLayout.svelte";
+  let exitDialog: ExitDialog;
+  let exiting = $state(false);
+  const native = isTauri();
+  const tabs = ["Keyboard", "System", "Decks"],
+    icons = [Keys, SlidersHorizontal, LayoutGrid];
+  let inputStatus = $state("");
+  let devices = $state<Device[]>([]);
+  let touching = false,
+    resumeStickAt = 0,
+    pointerStarted = false;
+  function touch(active: boolean) {
+    touching = active;
+    resumeStickAt = performance.now() + 120;
+  }
+  const defaults = {
+    touchSpeed: 3.5,
+    scrollSpeed: 1.2,
+    stickSpeed: 2,
+    joystick: true,
+    deadZone: 0.18,
+    acceleration: true,
+    device: "",
+    axes: "auto",
+  };
+  let prefs = $state({
+    tab: 0,
+    pad: true,
+    position: "above",
+    scale: 100,
+    ...defaults,
+    host: "My PC",
+    port: 7943,
+    address: "",
+    remember: true,
+    recent: [] as string[],
+    ...JSON.parse(localStorage.prefs || "{}"),
+  });
+  const selected = $derived(
+    prefs.device
+      ? devices.find((d) => d.key === prefs.device)
+      : devices.filter((d) => d.steam).length === 1
+        ? devices.find((d) => d.steam)
+        : devices.filter((d) => d.standard).length === 1
+          ? devices.find((d) => d.standard)
+          : devices.length === 1
+            ? devices[0]
+            : undefined,
+  );
+  const axisOffset = $derived(prefs.axes === "auto" ? 0 : Number(prefs.axes));
+  $effect(() => {
+    localStorage.prefs = JSON.stringify(prefs);
+  });
+  let modal = $state(""),
+    full = $state(false),
+    mode = $state("Client"),
+    busy = $state(false),
+    code = $state(""),
+    hostCode = $state(""),
+    hosts = $state<any[]>([]),
+    hosting = $state(""),
+    remote = $state<any>(null),
+    caps = $state(false),
+    toast = $state(""),
+    timer = 0,
+    preview = $state(""),
+    playing = $state(false),
+    volume = $state(0),
+    brightness = $state(0),
+    linux = $state(false),
+    bt = $state<any>(null),
+    reconnect = $state(false),
+    aliases = $state("{}");
+  let online = $derived(!!remote || bt?.state === "ready"),
+    name = $derived(remote?.name || bt?.peer || "Connect");
+  function notify(value: any) {
+    toast = String(value);
+    clearTimeout(timer);
+    timer = window.setTimeout(() => (toast = ""), 2800);
+  }
+  async function call(cmd: string, args: any = {}) {
+    if (!native) throw "Open the desktop app to connect a device.";
+    return await invoke<any>(cmd, args);
+  }
+  function sync(data: any) {
+    remote = data;
+    reconnect = false;
+    volume = data.audio?.volume ?? 0;
+    brightness = data.brightness ?? 0;
+    if (data.capsLock != null) caps = data.capsLock;
+  }
+  async function task(run: () => Promise<any>) {
+    if (busy) return;
+    busy = true;
+    try {
+      await run();
+    } catch (e) {
+      notify(e);
+    } finally {
+      busy = false;
+    }
+  }
+  function connect(resume = false) {
+    task(async () => {
+      let data = await call("connect", {
+        address: prefs.address.trim(),
+        code: resume ? "" : code,
+        remember: prefs.remember,
+      });
+      sync(data);
+      code = "";
+      preview = "";
+      modal = "";
+      prefs.recent = [
+        prefs.address,
+        ...prefs.recent.filter((x: string) => x !== prefs.address),
+      ].slice(0, 8);
+    });
+  }
+  async function disconnect() {
+    playing = false;
+    pointerStarted = false;
+    mask = 0;
+    frames = [];
+    reconnect = false;
+    remote = null;
+    bt = null;
+    caps = false;
+    await call("disconnect").catch(notify);
+  }
+  function open() {
+    mode = hosting ? "Host" : bt ? "Bluetooth" : "Client";
+    modal = "Connect";
+  }
+  async function fullscreen() {
+    try {
+      if (native) {
+        let w = getCurrentWindow();
+        await w.setFullscreen(!(await w.isFullscreen()));
+        full = await w.isFullscreen();
+      } else {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+        full = !!document.fullscreenElement;
+      }
+    } catch (e) {
+      notify(e);
+    }
+  }
+  let queue = Promise.resolve(),
+    pending = 0;
+  function action(data: any) {
+    if (!online) {
+      notify("Connect a host to send commands");
+      return;
+    }
+    if (pending >= 32) {
+      notify("Input queue full");
+      return;
+    }
+    pending++;
+    queue = queue
+      .then(async () => {
+        let result = await call("action", { data });
+        if (result?.muted != null && remote) remote.audio = result;
+      })
+      .catch(notify)
+      .finally(() => pending--);
+  }
+  function send(keys: string, text: string) {
+    if (!online) {
+      if (keys === "Caps Lock") return;
+      preview =
+        text === "Backspace"
+          ? preview.slice(0, -1)
+          : text === "Enter"
+            ? ""
+            : (preview + (text.length === 1 ? text : " [" + text + "] ")).slice(
+                -60,
+              );
+      return;
+    }
+    action({ type: "key", keys });
+  }
+  let frames: number[][] = [],
+    sending = false;
+  async function flush() {
+    if (sending) return;
+    sending = true;
+    try {
+      while (frames.length) {
+        let batch = frames.splice(0);
+        await call("pointer", { frames: batch });
+      }
+    } catch (e) {
+      frames = [];
+      pointerStarted = false;
+      notify(e);
+    } finally {
+      sending = false;
+    }
+  }
+  let mask = 0;
+  function frame(x: number, y: number, w: number, m: number) {
+    mask = m;
+    if (!online) {
+      if (m)
+        notify(
+          ["", "Left click", "Middle click", "", "Right click"][m] ||
+            "Mouse " + (m === 8 ? "4" : "5"),
+        );
+      return;
+    }
+    if (remote?.pointer === false) {
+      notify("Pointer unavailable on this host");
+      return;
+    }
+    pointerStarted = true;
+    let last = frames.at(-1);
+    if (last && last[3] === m) {
+      last[0] += x;
+      last[1] += y;
+      last[2] += w;
+    } else frames.push([x, y, w, m]);
+    void flush();
+  }
+  function setMode(forward: boolean) {
+    if (forward === playing) return;
+    if (!forward) {
+      playing = false;
+      return;
+    }
+    if (!remote?.gamepad) {
+      notify("Pair with a controller-enabled host first");
+      return;
+    }
+    if (!choose(gamepads(), prefs.device)) {
+      modal = "Settings";
+      showController = true;
+      notify(
+        gamepads().length
+          ? "Choose a connected controller."
+          : "No controller detected. Check input status.",
+      );
+      return;
+    }
+    playing = true;
+  }
+  let showController = $state(false);
+  onMount(() => {
+    let unsubscribe: (() => void) | undefined,
+      disposed = false;
+    let polling = false;
+    if (native)
+      call("config")
+        .then((data) => {
+          linux = data.linux;
+          if (linux)
+            void listen<NativeSnapshot>("native-pads", (e) =>
+              receive(e.payload),
+            )
+              .then((stop) => {
+                if (disposed) stop();
+                else unsubscribe = stop;
+              })
+              .catch(() =>
+                receive({
+                  pads: [],
+                  message: "Native controller listener unavailable.",
+                }),
+              );
+          hostCode = data.code;
+          aliases = JSON.stringify(data.aliases, null, 2);
+          if (data.last) {
+            prefs.address = data.last;
+            reconnect = true;
+            poll();
+          }
+        })
+        .catch(notify);
+    async function poll() {
+      if (polling || busy || !native) return;
+      polling = true;
+      try {
+        if (bt) {
+          let info = await call("bluetooth", { peer: null });
+          if (bt) bt = info;
+        } else if (remote || reconnect) {
+          let data = await call("status");
+          if (remote || reconnect) sync(data);
+        }
+      } catch (e) {
+        if (remote || reconnect) {
+          mask = 0;
+          pointerStarted = false;
+          frames = [];
+          remote = null;
+          playing = false;
+          reconnect = !String(e).includes("pair again");
+          if (!reconnect) notify(e);
+        }
+      } finally {
+        polling = false;
+      }
+    }
+    let heartbeat = setInterval(() => {
+      if (
+        pointerStarted &&
+        online &&
+        !bt &&
+        remote?.pointer !== false &&
+        document.hasFocus() &&
+        !document.hidden
+      )
+        frame(0, 0, 0, mask);
+    }, 900);
+    let t = setInterval(poll, 3000);
+    let stop = controller(
+      () => !!online && !exiting,
+      () => playing,
+      () => prefs,
+      () =>
+        touching ||
+        performance.now() < resumeStickAt ||
+        !!modal ||
+        remote?.pointer === false,
+      (list) => {
+        if (modal === "Settings") {
+          devices = list;
+          inputStatus = diagnostic();
+        }
+      },
+      (x, y) => frame(x, y, 0, mask),
+      (r) => call("report", { report: r }),
+      (e) => {
+        playing = false;
+        notify(e);
+      },
+    );
+    return () => {
+      disposed = true;
+      unsubscribe?.();
+      clearInterval(t);
+      clearInterval(heartbeat);
+      stop();
+    };
+  });
+</script>
+
+<svelte:window
+  onkeydown={(e) => {
+    if (e.key === "Escape") modal = "";
+  }}
+/>
+<main oncontextmenu={(e) => e.preventDefault()}>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 106 79" width="41" fill="currentColor">
+        <path
+          d="M28 0h21L28 60h46l-7 19H0zM58 0h48l-7 19H85L74 51H53l11-32H51z"
+        />
+      </svg><span>Legion <b>Touch</b></span>
+    </div>
+    <nav>
+      {#each tabs as tab, i}{@const Icon = icons[i]}<button
+          class:chosen={prefs.tab === i}
+          onclick={() => (prefs.tab = i)}
+        >
+          <Icon />{tab}
+        </button>{/each}
+    </nav>
+    <div class="tools">
+      <button class="connect" class:linked={online || hosting} onclick={open}>
+        <Monitor /><span>
+          {hosting ? "Hosting" : reconnect ? "Retrying" : name}
+        </span><ChevronDown size={15} />
+      </button>
+      <button
+        aria-label="Settings"
+        title="Settings"
+        onclick={() => (modal = "Settings")}
+      >
+        <Settings />
+      </button>
+      <button aria-label="Full screen" title="Full screen" onclick={fullscreen}>
+        {#if full}<Minimize />{:else}<Maximize />{/if}
+      </button>
+    </div>
+  </header>
+  <section
+    class="surface"
+    data-position={prefs.tab === 0 && prefs.pad ? prefs.position : "hidden"}
+  >
+    {#if prefs.tab === 0}
+      {#if prefs.pad}{#key online}<Pad
+            {frame}
+            sensitivity={prefs.touchSpeed}
+            scrollSpeed={prefs.scrollSpeed}
+            {touch}
+            enabled={!!online}
+          />{/key}{/if}
+      <Keyboard {send} scale={prefs.scale / 100} bind:caps />
+    {:else if prefs.tab === 1}
+      <div class="system">
+        {#each ["Volume", "Brightness"] as type, i}
+          {@const level = i ? brightness : volume}
+          {@const disabled = !(
+            bt?.state === "ready" ||
+            (i ? remote?.brightness != null : remote?.audio)
+          )}
+          <div class="panel">
+            <h2>
+              {#if i}<Sun />{:else}<Volume2 />{/if}{type}
+            </h2>
+            <div class="value">{disabled || bt ? "—" : level + "%"}</div>
+            <div class="flex items-center gap-4">
+              {#each [-1, 1] as dir}
+                <button
+                  {disabled}
+                  aria-label={type + (dir < 0 ? " down" : " up")}
+                  onclick={() => {
+                    let value = Math.min(100, Math.max(0, level + dir * 5));
+                    if (i) brightness = value;
+                    else volume = value;
+                    action(
+                      bt
+                        ? {
+                            type: "media",
+                            command: type + (dir < 0 ? " down" : " up"),
+                          }
+                        : { type: type.toLowerCase(), value },
+                    );
+                  }}
+                >
+                  {#if dir < 0}<Minus />{:else}<Plus />{/if}
+                </button>
+                {#if dir === -1 && !bt}<input
+                    type="range"
+                    aria-label={type}
+                    {disabled}
+                    value={level}
+                    oninput={(e) => {
+                      if (i) brightness = +e.currentTarget.value;
+                      else volume = +e.currentTarget.value;
+                    }}
+                    onchange={(e) =>
+                      action({
+                        type: type.toLowerCase(),
+                        value: +e.currentTarget.value,
+                      })}
+                  />{/if}
+              {/each}
+            </div>
+            {#if disabled}<p>
+                {online ? "Unavailable on this host" : "No host connected"}
+              </p>{/if}
+          </div>
+        {/each}
+        <div class="panel media">
+          <h2>Playback</h2>
+          <button
+            disabled={!online}
+            onclick={() =>
+              action(
+                bt ? { type: "media", command: "Mute" } : { type: "mute" },
+              )}
+          >
+            {#if remote?.audio?.muted}<Volume2 />Unmute{:else}<VolumeX
+              />Mute{/if}
+          </button>
+          {#each ["Previous track", "Play / pause", "Next track"] as command, i}{@const Icon =
+              [SkipBack, Play, SkipForward][i]}<button
+              class:primary={i === 1}
+              aria-label={command}
+              disabled={!online}
+              onclick={() => action({ type: "media", command })}
+            >
+              <Icon />
+            </button>{/each}
+        </div>
+      </div>
+    {:else}<Deck {action} {notify} />{/if}
+  </section>
+  <footer>
+    <button
+      class:lit={prefs.pad}
+      onclick={() => {
+        if (prefs.tab === 0) prefs.pad = !prefs.pad;
+        else {
+          prefs.tab = 0;
+          prefs.pad = true;
+        }
+      }}
+    >
+      <Touchpad />Trackpad <span class="switch" class:on={prefs.pad}></span>
+    </button>
+    <div class="preview" aria-live="polite">
+      {#if preview && !online}<span>{preview}</span><button
+          aria-label="Clear preview"
+          onclick={() => (preview = "")}
+        >
+          <X size={16} />
+        </button>
+      {:else if online}<Wifi size={16} />{name}
+      {:else if hosting}<Radio size={16} />{hosting}
+      {:else}<span class="status"></span>{reconnect
+          ? "Reconnecting…"
+          : "Offline"}<span class="footnote">
+          · {prefs.tab === 0 ? "Type to preview" : "Connect to a host"}
+        </span>{/if}
+    </div>
+    <div class="mode-choice" role="group" aria-label="Input mode">
+      <button aria-pressed={!playing} onclick={() => setMode(false)}>
+        <Mouse />Mouse
+      </button>
+      <button aria-pressed={playing} onclick={() => setMode(true)}>
+        <Gamepad2 />Controller
+      </button>
+    </div>
+  </footer>
+</main>
+{#if modal}
+  <div
+    class="overlay"
+    role="presentation"
+    onclick={(e) => {
+      if (e.target === e.currentTarget) modal = "";
+    }}
+  >
+    <div class="dialog" role="dialog" aria-modal="true" aria-label={modal}>
+      <div class="flex items-center justify-between">
+        <h2>{modal === "Settings" ? "Preferences" : "Connection"}</h2>
+        <button aria-label="Close" onclick={() => (modal = "")}><X /></button>
+      </div>
+      {#if modal === "Settings"}
+        <TrackpadLayout bind:position={prefs.position} />
+        <label>
+          Key label size · {prefs.scale}%<input
+            type="range"
+            min="75"
+            max="125"
+            step="5"
+            bind:value={prefs.scale}
+          />
+        </label>
+        <div class="pointer-settings">
+          <label>
+            Trackpad speed <b>{prefs.touchSpeed.toFixed(1)}×</b>
+            <input
+              aria-label="Trackpad speed"
+              type="range"
+              min="0.5"
+              max="8"
+              step="0.1"
+              bind:value={prefs.touchSpeed}
+            />
+          </label>
+          <label>
+            Scroll speed <b>{prefs.scrollSpeed.toFixed(1)}×</b>
+            <input
+              aria-label="Scroll speed"
+              type="range"
+              min="0.3"
+              max="3"
+              step="0.1"
+              bind:value={prefs.scrollSpeed}
+            />
+          </label>
+        </div>
+        <label>
+          <input type="checkbox" bind:checked={prefs.pad} /> Show trackpad
+        </label>
+        <section class="stick-settings">
+          <label>
+            <input type="checkbox" bind:checked={prefs.joystick} /> Joystick mouse
+          </label>
+          {#if prefs.joystick}
+            <label>
+              Stick speed <b>{prefs.stickSpeed.toFixed(1)}×</b>
+              <input
+                aria-label="Stick speed"
+                type="range"
+                min="0.5"
+                max="5"
+                step="0.1"
+                bind:value={prefs.stickSpeed}
+              />
+            </label>
+          {/if}
+          <details bind:open={showController}>
+            <summary>Controller and calibration</summary>
+            <div class="stick-details">
+              <p>{inputStatus || "Scanning for controllers…"}</p>
+              <label>
+                Controller
+                <select
+                  disabled={playing}
+                  value={prefs.device}
+                  onchange={(e) => {
+                    prefs.device = e.currentTarget.value;
+                    prefs.axes = "auto";
+                  }}
+                >
+                  <option value="">Automatic</option>
+                  {#if prefs.device && !selected}<option value={prefs.device}>
+                      Saved controller offline
+                    </option>{/if}
+                  {#each devices as device}<option value={device.key}>
+                      {device.label}
+                    </option>{/each}
+                </select>
+              </label>
+              {#if selected}
+                <p>
+                  {selected.label} · {selected.standard
+                    ? "Standard"
+                    : "Unmapped"}
+                </p>
+                <p>
+                  Buttons · {selected.pressed.join(" + ") || "None pressed"}
+                </p>
+                <label>
+                  Mouse axes
+                  <select bind:value={prefs.axes}>
+                    <option value="auto">
+                      Automatic · standard left stick
+                    </option>
+                    {#each [0, 2, 4, 6] as i}
+                      {#if selected.axes.length > i + 1}<option
+                          value={String(i)}
+                        >
+                          X {i} · Y {i + 1}
+                        </option>{/if}
+                    {/each}
+                  </select>
+                </label>
+                <div class="readings">
+                  {#each ["X", "Y"] as label, i}
+                    {@const v = selected.axes[axisOffset + i]}
+                    <span>
+                      {label}
+                      {Number.isFinite(v) ? v.toFixed(2) : "—"}
+                    </span>
+                  {/each}
+                </div>
+                {#if !selected.standard && prefs.axes === "auto"}
+                  <p>
+                    Stick movement is paused. Use Steam’s Gamepad layout or
+                    choose the axes that center near zero.
+                  </p>
+                {:else}
+                  <p>
+                    Release the stick as you close Settings to center it. If one
+                    value stays at −1 or +1, change axes or turn off Joystick
+                    mouse.
+                  </p>
+                {/if}
+              {:else}
+                <p>
+                  {devices.length
+                    ? "Choose a controller above."
+                    : "Press a gamepad button while Legion Touch is focused. The trackpad works independently."}
+                </p>
+              {/if}
+              <label>
+                Dead zone <b>{Math.round(prefs.deadZone * 100)}%</b>
+                <input
+                  aria-label="Dead zone"
+                  type="range"
+                  min="0.08"
+                  max="0.4"
+                  step="0.01"
+                  bind:value={prefs.deadZone}
+                />
+              </label>
+              <label>
+                <input type="checkbox" bind:checked={prefs.acceleration} /> Precision
+                at low stick speeds
+              </label>
+            </div>
+          </details>
+        </section>
+        <p>
+          Hold Left and slide on the pad to drag. Hold or tap Shift, Ctrl and
+          Alt for shortcuts. Hold Backspace or arrows to repeat.
+        </p>
+        <button
+          onclick={() => {
+            prefs.scale = 100;
+            Object.assign(prefs, defaults);
+            prefs.position = "above";
+            prefs.pad = true;
+          }}
+        >
+          Reset preferences
+        </button>
+        {#if native}<button onclick={() => exitDialog.ask()}>
+            Quit Legion Touch
+          </button>{/if}
+      {:else}
+        <div class="segments">
+          {#each linux ? ["Client", "Host", "Bluetooth"] : ["Client", "Host"] as item}
+            <button
+              class:primary={mode === item}
+              disabled={(!!hosting && item !== "Host") ||
+                ((remote || reconnect) && item !== "Client") ||
+                (!!bt && item !== "Bluetooth")}
+              onclick={() => (mode = item)}
+            >
+              {item}
+            </button>
+          {/each}
+        </div>
+        {#if mode === "Host"}
+          <label>
+            Computer name<input
+              disabled={!!hosting}
+              maxlength="32"
+              bind:value={prefs.host}
+            />
+          </label>
+          <div class="flex gap-4">
+            <label>
+              LAN port<input
+                type="number"
+                disabled={!!hosting}
+                bind:value={prefs.port}
+              />
+            </label><label>
+              Pairing code<input
+                disabled={!!hosting}
+                maxlength="24"
+                bind:value={hostCode}
+              />
+            </label>
+          </div>
+          {#if hosting}<p>{hosting}</p>{:else}
+            <details>
+              <summary>Application aliases</summary>
+              <p>Map names to absolute executable paths in JSON.</p>
+              <textarea aria-label="Aliases" rows="4" bind:value={aliases}
+              ></textarea>
+            </details>{/if}
+          <button
+            class="primary"
+            disabled={busy}
+            onclick={() =>
+              task(async () => {
+                hosting = await call("host", {
+                  start: !hosting,
+                  name: prefs.host,
+                  code: hostCode,
+                  port: prefs.port,
+                  aliases: JSON.parse(aliases),
+                });
+              })}
+          >
+            {hosting ? "Stop host" : "Start host"}
+          </button>
+          {#if !hosting}<button
+              onclick={() =>
+                task(async () => {
+                  if (confirm("Revoke access for all remembered devices?")) {
+                    await call("forget");
+                    notify("Devices forgotten");
+                  }
+                })}
+            >
+              Forget paired devices
+            </button>{/if}
+        {:else if mode === "Bluetooth"}
+          <p>
+            {bt?.text ||
+              "Experimental Linux HID mode. Pair in Bluetooth settings after starting."}
+          </p>
+          {#if bt?.state === "confirm"}<button
+              onclick={() => call("bluetooth", { peer: bt.peer }).catch(notify)}
+            >
+              Use {bt.peer}
+            </button>{/if}
+          <button
+            class="primary"
+            onclick={() =>
+              task(async () => {
+                if (bt) await disconnect();
+                else bt = await call("bluetooth", { peer: "" });
+              })}
+          >
+            {bt ? "Stop" : "Start Bluetooth"}
+          </button>
+        {:else if remote || reconnect}
+          <p>{remote?.name || "Reconnecting…"} · {prefs.address}</p>
+          <button onclick={disconnect}>Disconnect</button>
+        {:else}
+          <button
+            disabled={busy}
+            onclick={() =>
+              task(async () => {
+                hosts = await call("discover");
+                if (!hosts.length)
+                  notify("No hosts found. Enter an address below.");
+              })}
+          >
+            <Search />{busy ? "Working…" : "Find hosts"}
+          </button>
+          {#each hosts as h}<button onclick={() => (prefs.address = h.address)}>
+              {h.name} · {h.address}
+            </button>{/each}
+          <label>
+            Host address<input
+              list="recent"
+              placeholder="192.168.1.20:7943"
+              bind:value={prefs.address}
+            />
+          </label>
+          <datalist id="recent">
+            {#each prefs.recent as url}<option value={url}></option>{/each}
+          </datalist>
+          <label>
+            Pairing code<input
+              type="password"
+              maxlength="24"
+              placeholder="6–24 characters"
+              bind:value={code}
+              onkeydown={(e) => {
+                if (e.key === "Enter") connect(!code);
+              }}
+            />
+          </label>
+          <label>
+            <input type="checkbox" bind:checked={prefs.remember} /> Remember this
+            device
+          </label>
+          <button
+            class="primary"
+            disabled={busy || !prefs.address}
+            onclick={() => connect(!code)}
+          >
+            {code || !prefs.recent.includes(prefs.address)
+              ? "Pair device"
+              : "Reconnect"}<ArrowRight />
+          </button>
+        {/if}
+        {#if mode !== "Bluetooth"}<p>
+            Use a trusted LAN. Godot-compatible traffic is unencrypted.
+          </p>{/if}
+      {/if}
+    </div>
+  </div>
+{/if}
+{#if toast}<div class="toast" role="status">{toast}</div>{/if}
+
+<ExitDialog
+  bind:this={exitDialog}
+  bind:visible={exiting}
+  hosting={!!hosting}
+  connected={!!online || reconnect || !!bt}
+  {notify}
+/>
