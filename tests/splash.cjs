@@ -28,7 +28,7 @@ server.listen(0, "127.0.0.1", async () => {
     p.setDefaultTimeout(6500);
     p.on("pageerror", console.error);
     await p.goto("http://127.0.0.1:" + server.address().port);
-    await p.waitForSelector(".keys");
+    await p.waitForSelector(".role-menu");
     await p.evaluate(() => document.fonts.ready);
 
     await p.waitForTimeout(770);
@@ -37,6 +37,7 @@ server.listen(0, "127.0.0.1", async () => {
     });
     await p.waitForSelector("#launch", { state: "detached" });
     assert(!(await p.locator("#app").evaluate((e) => e.inert)));
+    await p.getByRole("button", { name: "Client", exact: true }).tap();
     await p.locator("[aria-label=A]").tap();
     assert((await p.locator(".preview").innerText()).startsWith("a"));
     await p.reload();

@@ -10,9 +10,13 @@ use tokio::{
     sync::Mutex,
     time::{timeout, Instant},
 };
+#[cfg(windows)]
+mod firewall;
 mod host;
 #[cfg(target_os = "linux")]
 mod native_pads;
+#[cfg(target_os = "linux")]
+static CLIENT_ACTIVE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 mod platform;
 #[cfg(windows)]
 mod windows_pointer;
@@ -91,15 +95,19 @@ impl Core {
     }
 }
 #[tauri::command]
-async fn config(app: State<'_, App>) -> Res<V> {
+async fn config(app: State<'_, App>, client: bool) -> Res<V> {
     let c = app.cfg.lock().await;
-    if let Some(key) = c.profiles.get(&c.last) {
-        *app.session.lock().await = Session {
-            address: c.last.clone(),
-            key: key.clone(),
+    #[cfg(target_os = "linux")]
+    CLIENT_ACTIVE.store(client, std::sync::atomic::Ordering::Relaxed);
+    if client {
+        if let Some(key) = c.profiles.get(&c.last) {
+            *app.session.lock().await = Session {
+                address: c.last.clone(),
+                key: key.clone(),
+            };
         }
     }
-    Ok(json!({"code":c.code,"aliases":c.aliases,"last":c.last,"linux":cfg!(target_os="linux")}))
+    Ok(json!({"code":c.code,"aliases":c.aliases,"last":c.last,"linux":cfg!(target_os="linux"),"windows":cfg!(windows)}))
 }
 #[tauri::command]
 async fn forget(app: State<'_, App>) -> Res<()> {
@@ -120,6 +128,8 @@ async fn stop_inputs(app: &App) {
 }
 #[tauri::command]
 async fn prepare_exit(app: State<'_, App>) -> Res<()> {
+    #[cfg(target_os = "linux")]
+    CLIENT_ACTIVE.store(false, std::sync::atomic::Ordering::Relaxed);
     // Keep the remembered connection for the next launch.
     if let Some(task) = app.server.lock().await.take() {
         task.abort();
@@ -379,15 +389,20 @@ fn monitor_pads(app: tauri::AppHandle, library: PathBuf) {
         }
     });
     std::thread::spawn(move || {
-        let mut reader = Reader::new(&library);
+        let mut reader = None;
         let mut last = Snapshot::default();
         let mut sent = Instant::now();
         loop {
             let Some(window) = app.get_webview_window("main") else {
                 break;
             };
+            if !CLIENT_ACTIVE.load(Ordering::Relaxed) {
+                reader = None;
+                std::thread::sleep(Duration::from_millis(200));
+                continue;
+            }
             let focused = focus.load(Ordering::Relaxed);
-            let snapshot = match &mut reader {
+            let snapshot = match reader.get_or_insert_with(|| Reader::new(&library)) {
                 Ok(r) => r.read(),
                 Err(message) => Snapshot {
                     message: message.clone(),
@@ -449,6 +464,7 @@ fn main() {
             pointer,
             report,
             host::host,
+            host::remove_firewall,
             host::discover,
             forget,
             bluetooth

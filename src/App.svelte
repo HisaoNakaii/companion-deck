@@ -1,5 +1,7 @@
 <script lang="ts">
-  import { onMount } from "svelte";
+  import { createSlider } from "./slider";
+  import { untrack } from "svelte";
+  import MainMenu from "./MainMenu.svelte";
   import { invoke, isTauri } from "@tauri-apps/api/core";
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import {
@@ -16,7 +18,7 @@
     Mouse,
     X,
     Search,
-    Radio,
+    ArrowLeft,
     Sun,
     Volume2,
     VolumeX,
@@ -120,6 +122,9 @@
     volume = $state(0),
     brightness = $state(0),
     linux = $state(false),
+    windows = $state(false),
+    manageFirewall = $state(true),
+    networkMessage = $state(""),
     bt = $state<any>(null),
     reconnect = $state(false),
     aliases = $state("{}");
@@ -134,11 +139,22 @@
     if (!native) throw "Open the desktop app to connect a device.";
     return await invoke<any>(cmd, args);
   }
-  function sync(data: any) {
+  const levels = [
+    createSlider("volume", (v) => (volume = v), sendLevel, notify),
+    createSlider("brightness", (v) => (brightness = v), sendLevel, notify),
+  ];
+  async function sendLevel(type: "volume" | "brightness", value: number) {
+    const result = await call("action", { data: { type, value } });
+    return result?.[type];
+  }
+  function resetLevels() {
+    levels.forEach((slider) => slider.reset());
+  }
+  function sync(data: any, snapshot = levels.map((slider) => slider.snapshot())) {
     remote = data;
     reconnect = false;
-    volume = data.audio?.volume ?? 0;
-    brightness = data.brightness ?? 0;
+    levels[0].sync(data.audio?.volume ?? 0, snapshot[0]);
+    levels[1].sync(data.brightness ?? 0, snapshot[1]);
     if (data.capsLock != null) caps = data.capsLock;
   }
   async function task(run: () => Promise<any>) {
@@ -159,6 +175,7 @@
         code: resume ? "" : code,
         remember: prefs.remember,
       });
+      resetLevels();
       sync(data);
       code = "";
       preview = "";
@@ -170,6 +187,7 @@
     });
   }
   async function disconnect() {
+    resetLevels();
     playing = false;
     pointerStarted = false;
     mask = 0;
@@ -181,7 +199,7 @@
     await call("disconnect").catch(notify);
   }
   function open() {
-    mode = hosting ? "Host" : bt ? "Bluetooth" : "Client";
+    mode = bt ? "Bluetooth" : "Client";
     modal = "Connect";
   }
   async function fullscreen() {
@@ -299,53 +317,80 @@
     playing = true;
   }
   let showController = $state(false);
-  onMount(() => {
+  let screen = $state<"Menu" | "Client" | "Host">("Menu");
+  let leaveDialog: HTMLDialogElement;
+  let restore = false;
+  function chooseRole(role: "Client" | "Host") {
+    task(async () => {
+      const data = native ? await call("config", { client: role === "Client" }) : {};
+      linux = !!data.linux;
+      windows = !!data.windows;
+      if (role === "Client") {
+        mode = "Client";
+        restore = !!data.last;
+        if (restore) prefs.address = data.last;
+      } else {
+        hostCode = data.code ?? "";
+        aliases = JSON.stringify(data.aliases ?? {}, null, 2);
+        networkMessage = "";
+      }
+      screen = role;
+    });
+  }
+  function mainMenu() {
+    if (busy) return;
+    if (hosting || online || reconnect || bt) leaveDialog.showModal();
+    else leaveRole();
+  }
+  function leaveRole() {
+    task(async () => {
+      leaveDialog.close();
+      if (native) await call("prepare_exit");
+      playing = pointerStarted = touching = reconnect = caps = false;
+      mask = 0;
+      frames = [];
+      remote = bt = null;
+      modal = hosting = code = preview = toast = "";
+      hosts = [];
+      screen = "Menu";
+    });
+  }
+  $effect(() => {
+    if (screen === "Client") return untrack(startClient);
+  });
+  function startClient() {
     let unsubscribe: (() => void) | undefined,
       disposed = false;
     let polling = false;
-    if (native)
-      call("config")
-        .then((data) => {
-          linux = data.linux;
-          if (linux)
-            void listen<NativeSnapshot>("native-pads", (e) =>
-              receive(e.payload),
-            )
-              .then((stop) => {
-                if (disposed) stop();
-                else unsubscribe = stop;
-              })
-              .catch(() =>
-                receive({
-                  pads: [],
-                  message: "Native controller listener unavailable.",
-                }),
-              );
-          hostCode = data.code;
-          aliases = JSON.stringify(data.aliases, null, 2);
-          if (data.last) {
-            prefs.address = data.last;
-            reconnect = true;
-            poll();
-          }
+    if (native && linux)
+      void listen<NativeSnapshot>("native-pads", (e) => receive(e.payload))
+        .then((stop) => {
+          if (disposed) stop();
+          else unsubscribe = stop;
         })
-        .catch(notify);
-    async function poll() {
-      if (polling || busy || !native) return;
+        .catch(() => receive({ pads: [], message: "Native controller listener unavailable." }));
+    if (restore) {
+      reconnect = true;
+      void poll(true);
+    }
+    async function poll(initial = false) {
+      if (disposed || polling || (busy && !initial) || !native) return;
       polling = true;
       try {
         if (bt) {
           let info = await call("bluetooth", { peer: null });
-          if (bt) bt = info;
+          if (!disposed && bt) bt = info;
         } else if (remote || reconnect) {
+          const snapshot = levels.map((slider) => slider.snapshot());
           let data = await call("status");
-          if (remote || reconnect) sync(data);
+          if (!disposed && (remote || reconnect)) sync(data, snapshot);
         }
       } catch (e) {
-        if (remote || reconnect) {
+        if (!disposed && (remote || reconnect)) {
           mask = 0;
           pointerStarted = false;
           frames = [];
+          resetLevels();
           remote = null;
           playing = false;
           reconnect = !String(e).includes("pair again");
@@ -392,29 +437,137 @@
     );
     setButtons = input.setButtons;
     return () => {
+      resetLevels();
       disposed = true;
       unsubscribe?.();
       clearInterval(t);
       clearInterval(heartbeat);
       input.stop();
     };
-  });
+  }
 </script>
 
 <svelte:window
+  onpointerup={(e) => levels.forEach((slider) => slider.end(e.pointerId))}
+  onpointercancel={(e) => levels.forEach((slider) => slider.end(e.pointerId))}
+  onblur={() => levels.forEach((slider) => slider.end())}
   onkeydown={(e) => {
-    if (e.key === "Escape") modal = "";
+    if (e.key === "Escape" && !leaveDialog.open) modal = "";
   }}
 />
+{#if screen === "Menu"}
+  <MainMenu choose={chooseRole} {busy} quit={native ? () => exitDialog.ask() : undefined} />
+{:else if screen === "Host"}
+  <main class="host-page">
+    <section class="dialog host-window" aria-label="Host connection">
+      <div class="flex items-center justify-between">
+        <button disabled={busy} onclick={mainMenu}><ArrowLeft size={18} />Main menu</button>
+        <span class="host-state" class:live={!!hosting}>{hosting ? "Hosting" : "Offline"}</span>
+      </div>
+      <h2><Monitor />Host connection</h2>
+      <label>
+        Computer name<input
+          disabled={!!hosting}
+          maxlength="32"
+          bind:value={prefs.host}
+        />
+      </label>
+      <div class="flex gap-4">
+        <label>
+          LAN port<input
+            type="number"
+            disabled={!!hosting}
+            bind:value={prefs.port}
+          />
+        </label><label>
+          Pairing code<input
+            disabled={!!hosting}
+            maxlength="24"
+            bind:value={hostCode}
+          />
+        </label>
+      </div>
+      {#if windows && !hosting}
+        <label class="flex items-center gap-2">
+          <input type="checkbox" bind:checked={manageFirewall} disabled={busy} />
+          Set up Windows Firewall automatically
+        </label>
+        <p>
+          {manageFirewall
+            ? "Allow nearby devices on private networks and Mobile Hotspot. Windows may ask for approval."
+            : "Use existing firewall rules for this session."}
+        </p>
+        {#if networkMessage}<p role="status">{networkMessage}</p>{/if}
+      {/if}
+      {#if hosting}<p>{hosting}</p>{:else}
+        <details>
+          <summary>Application aliases</summary>
+          <p>Map names to absolute executable paths in JSON.</p>
+          <textarea aria-label="Aliases" rows="4" bind:value={aliases}
+          ></textarea>
+        </details>{/if}
+      <button
+        class="primary"
+        disabled={busy}
+        onclick={() =>
+          task(async () => {
+            networkMessage = "";
+            try {
+              hosting = await call("host", {
+                start: !hosting,
+                name: prefs.host,
+                code: hostCode,
+                port: prefs.port,
+                manageFirewall,
+                aliases: JSON.parse(aliases),
+              });
+            } catch (error) {
+              if (!windows || hosting) throw error;
+              networkMessage = String(error);
+            }
+          })}
+      >
+        {hosting ? "Stop host" : busy ? "Please wait…" : "Start host"}
+      </button>
+      {#if windows && !hosting}
+        <button
+          disabled={busy}
+          onclick={() =>
+            task(async () => {
+              if (!confirm("Remove Companion Deck’s managed firewall rules? Starting a host with automatic setup will restore them.")) return;
+              try {
+                await call("remove_firewall");
+                networkMessage = "Companion Deck firewall rules removed.";
+              } catch (error) {
+                networkMessage = String(error);
+              }
+            })}
+        >Remove firewall rules</button>
+      {/if}
+      {#if !hosting}<button
+          onclick={() =>
+            task(async () => {
+              if (confirm("Revoke access for all remembered devices?")) {
+                await call("forget");
+                notify("Devices forgotten");
+              }
+            })}
+        >
+          Forget paired devices
+        </button>{/if}
+      <p>Use a trusted network. Traffic is unencrypted.</p>
+    </section>
+  </main>
+{:else}
 <main oncontextmenu={(e) => e.preventDefault()}>
   <header>
-    <div class="brand">
+    <button class="brand menu-return" aria-label="Main menu" title="Main menu" disabled={busy} onclick={mainMenu}>
       <i class="deck-logo" role="img" aria-label="Companion Deck"></i><span
         aria-hidden="true"
       >
         Companion <b>Deck</b>
       </span>
-    </div>
+    </button>
     <nav>
       {#each tabs as tab, i}{@const Icon = icons[i]}<button
           class:chosen={prefs.tab === i}
@@ -424,9 +577,9 @@
         </button>{/each}
     </nav>
     <div class="tools">
-      <button class="connect" class:linked={online || hosting} onclick={open}>
+      <button class="connect" class:linked={online} onclick={open}>
         <Monitor /><span>
-          {hosting ? "Hosting" : reconnect ? "Retrying" : name}
+          {reconnect ? "Retrying" : name}
         </span><ChevronDown size={15} />
       </button>
       <button
@@ -474,16 +627,12 @@
                   aria-label={type + (dir < 0 ? " down" : " up")}
                   onclick={() => {
                     let value = Math.min(100, Math.max(0, level + dir * 5));
-                    if (i) brightness = value;
-                    else volume = value;
-                    action(
-                      bt
-                        ? {
-                            type: "media",
-                            command: type + (dir < 0 ? " down" : " up"),
-                          }
-                        : { type: type.toLowerCase(), value },
-                    );
+                    if (bt) {
+                      action({
+                        type: "media",
+                        command: type + (dir < 0 ? " down" : " up"),
+                      });
+                    } else levels[i].set(value);
                   }}
                 >
                   {#if dir < 0}<Minus />{:else}<Plus />{/if}
@@ -493,15 +642,15 @@
                     aria-label={type}
                     {disabled}
                     value={level}
-                    oninput={(e) => {
-                      if (i) brightness = +e.currentTarget.value;
-                      else volume = +e.currentTarget.value;
+                    min="0"
+                    max="100"
+                    step="1"
+                    onpointerdown={(e) => levels[i].begin(e.pointerId)}
+                    oninput={(e) => levels[i].set(e.currentTarget.valueAsNumber)}
+                    onchange={(e) => {
+                      const value = e.currentTarget.valueAsNumber;
+                      if (value !== (i ? brightness : volume)) levels[i].set(value);
                     }}
-                    onchange={(e) =>
-                      action({
-                        type: type.toLowerCase(),
-                        value: +e.currentTarget.value,
-                      })}
                   />{/if}
               {/each}
             </div>
@@ -562,7 +711,6 @@
           <X size={16} />
         </button>
       {:else if online}<Wifi size={16} />{name}
-      {:else if hosting}<Radio size={16} />{hosting}
       {:else}<span class="status"></span>{reconnect
           ? "Reconnecting…"
           : "Offline"}<span class="footnote">
@@ -593,6 +741,7 @@
         <button aria-label="Close" onclick={() => (modal = "")}><X /></button>
       </div>
       {#if modal === "Settings"}
+        <button disabled={busy} onclick={mainMenu}><ArrowLeft size={18} />Main menu</button>
         <ThemePicker bind:theme={prefs.theme} />
         <TrackpadLayout bind:position={prefs.position} />
         <label>
@@ -759,77 +908,18 @@
             Quit Companion Deck
           </button>{/if}
       {:else}
-        <div class="segments">
-          {#each linux ? ["Client", "Host", "Bluetooth"] : ["Client", "Host"] as item}
-            <button
-              class:primary={mode === item}
-              disabled={(!!hosting && item !== "Host") ||
-                ((remote || reconnect) && item !== "Client") ||
-                (!!bt && item !== "Bluetooth")}
-              onclick={() => (mode = item)}
-            >
-              {item}
-            </button>
-          {/each}
-        </div>
-        {#if mode === "Host"}
-          <label>
-            Computer name<input
-              disabled={!!hosting}
-              maxlength="32"
-              bind:value={prefs.host}
-            />
-          </label>
-          <div class="flex gap-4">
-            <label>
-              LAN port<input
-                type="number"
-                disabled={!!hosting}
-                bind:value={prefs.port}
-              />
-            </label><label>
-              Pairing code<input
-                disabled={!!hosting}
-                maxlength="24"
-                bind:value={hostCode}
-              />
-            </label>
+        {#if linux}
+          <div class="segments">
+            {#each ["Client", "Bluetooth"] as item}
+              <button
+                class:primary={mode === item}
+                disabled={((remote || reconnect) && item !== "Client") || (!!bt && item !== "Bluetooth")}
+                onclick={() => (mode = item)}
+              >{item}</button>
+            {/each}
           </div>
-          {#if hosting}<p>{hosting}</p>{:else}
-            <details>
-              <summary>Application aliases</summary>
-              <p>Map names to absolute executable paths in JSON.</p>
-              <textarea aria-label="Aliases" rows="4" bind:value={aliases}
-              ></textarea>
-            </details>{/if}
-          <button
-            class="primary"
-            disabled={busy}
-            onclick={() =>
-              task(async () => {
-                hosting = await call("host", {
-                  start: !hosting,
-                  name: prefs.host,
-                  code: hostCode,
-                  port: prefs.port,
-                  aliases: JSON.parse(aliases),
-                });
-              })}
-          >
-            {hosting ? "Stop host" : "Start host"}
-          </button>
-          {#if !hosting}<button
-              onclick={() =>
-                task(async () => {
-                  if (confirm("Revoke access for all remembered devices?")) {
-                    await call("forget");
-                    notify("Devices forgotten");
-                  }
-                })}
-            >
-              Forget paired devices
-            </button>{/if}
-        {:else if mode === "Bluetooth"}
+        {/if}
+        {#if mode === "Bluetooth"}
           <p>
             {bt?.text ||
               "Experimental Linux HID mode. Pair in Bluetooth settings after starting."}
@@ -909,6 +999,17 @@
     </div>
   </div>
 {/if}
+{/if}
+<dialog bind:this={leaveDialog} aria-label="Return to main menu">
+  <div class="dialog">
+    <h2>Return to the main menu?</h2>
+    <p>{hosting ? "Hosting will stop and connected devices will disconnect." : "Your current connection will end. Saved pairings will be kept."}</p>
+    <div class="flex gap-3">
+      <button class="flex-1" onclick={() => leaveDialog.close()}>Cancel</button>
+      <button class="primary flex-1" onclick={leaveRole}>{hosting ? "Stop host" : "Disconnect"}</button>
+    </div>
+  </div>
+</dialog>
 {#if toast}<div class="toast" role="status">{toast}</div>{/if}
 
 <ExitDialog

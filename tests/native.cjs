@@ -72,6 +72,7 @@ server.listen(0, "127.0.0.1", async () => {
       };
     });
     await p.goto("http://127.0.0.1:" + server.address().port);
+    await p.getByRole("button", { name: "Client", exact: true }).tap();
     await p.waitForSelector(".linked");
     await p.waitForSelector("#launch", { state: "detached" });
 

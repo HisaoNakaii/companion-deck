@@ -27,6 +27,7 @@ server.listen(0, "127.0.0.1", async () => {
     p.setDefaultTimeout(8000);
     p.on("pageerror", console.error);
     await p.goto("http://127.0.0.1:" + server.address().port);
+    await p.getByRole("button", { name: "Client", exact: true }).tap();
     await p.waitForSelector(".keys");
     await p.waitForSelector("#launch", { state: "detached" });
     await p.evaluate(() => document.fonts.ready);
@@ -53,6 +54,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert.deepStrictEqual(await p.locator(".keys").boundingBox(), keys);
     assert.deepStrictEqual(await p.locator(".padrow").boundingBox(), pad);
     await p.reload();
+    await p.getByRole("button", { name: "Client", exact: true }).tap();
     await p.waitForSelector(".keys");
     assert.equal(await theme(), "xbox");
     await p.waitForSelector("#launch", { state: "detached" });
@@ -76,6 +78,7 @@ server.listen(0, "127.0.0.1", async () => {
         });
       await p.getByLabel("Close", { exact: true }).tap();
       await p.reload();
+      await p.getByRole("button", { name: "Client", exact: true }).tap();
       await p.waitForSelector(".keys");
       await p.waitForSelector("#launch", { state: "detached" });
       for (let [width, height] of [

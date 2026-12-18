@@ -52,12 +52,25 @@ struct Host {
     pad: Mutex<()>,
 }
 #[tauri::command]
+pub async fn remove_firewall(app: State<'_, App>) -> Res<()> {
+    let server = app.server.lock().await;
+    if server.is_some() {
+        return Err("Stop hosting first".into());
+    }
+    #[cfg(windows)]
+    return firewall::configure(7449, true).await;
+    #[cfg(not(windows))]
+    Err("Firewall setup is only available on Windows".into())
+}
+
+#[tauri::command]
 pub async fn host(
     app: State<'_, App>,
     start: bool,
     name: String,
     code: String,
     port: u16,
+    manage_firewall: Option<bool>,
     aliases: HashMap<String, String>,
 ) -> Res<String> {
     let mut server = app.server.lock().await;
@@ -93,7 +106,15 @@ pub async fn host(
             return Err("Use absolute paths to installed applications".into());
         }
     }
-    let listener = TcpListener::bind(("0.0.0.0", port)).await.map_err(err)?;
+    // Configure access before listening so Windows does not prompt for unrestricted ports.
+    #[cfg(windows)]
+    if manage_firewall.unwrap_or(true) {
+        firewall::configure(port, false).await?;
+    }
+    #[cfg(not(windows))]
+    let _ = manage_firewall;
+    let listener = TcpListener::bind(("0.0.0.0", port)).await
+        .map_err(|e| format!("Cannot listen on TCP port {port}. {e}"))?;
     let udp = UdpSocket::bind("0.0.0.0:7942").await.ok();
     let mut c = app.cfg.lock().await;
     c.code = code;
@@ -120,7 +141,7 @@ pub async fn host(
     let mut addr = if_addrs::get_if_addrs()
         .unwrap_or_default()
         .into_iter()
-        .filter(|i| i.ip().is_ipv4() && !i.is_loopback())
+        .filter(|i| matches!(i.ip(), std::net::IpAddr::V4(ip) if !ip.is_loopback() && !ip.is_link_local() && !ip.is_unspecified()))
         .map(|i| format!("{}:{port}", i.ip()))
         .collect::<Vec<_>>()
         .join(" · ");

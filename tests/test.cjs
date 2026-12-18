@@ -27,6 +27,7 @@ server.listen(0, "127.0.0.1", async () => {
     p.setDefaultTimeout(3500);
     p.on("pageerror", console.error);
     await p.goto("http://127.0.0.1:" + server.address().port);
+    await p.getByRole("button", { name: "Client", exact: true }).tap();
     await p.waitForSelector(".keys");
     await p.waitForSelector("#launch", { state: "detached" });
     await p.evaluate(() => document.fonts.ready);
@@ -61,7 +62,7 @@ server.listen(0, "127.0.0.1", async () => {
     assert((await p.locator(".track").count()) === 0);
     await tap("footer button");
     await tap(".connect");
-    await tap("text=Host");
+    assert.equal(await p.getByRole("button", { name: "Host", exact: true }).count(), 0);
     await tap("[aria-label=Close]");
     await tap("text=System");
     await tap("text=Decks");
@@ -72,6 +73,7 @@ server.listen(0, "127.0.0.1", async () => {
     await p.locator(".dialog input").last().fill("Ctrl+C");
     await tap("text=Save");
     await p.reload();
+    await p.getByRole("button", { name: "Client", exact: true }).tap();
     await p.waitForSelector(".tile");
     console.log("Saved", await p.locator(".tile").first().innerText());
   } catch (e) {

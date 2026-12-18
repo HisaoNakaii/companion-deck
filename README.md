@@ -2,6 +2,18 @@
 
 This is a separate Tauri 2 implementation of the Godot 0.3.0 Alpha control surface. It uses Svelte 5, TypeScript, Tailwind 4 and Rust. The platform folder contains the original Windows and Linux helpers used by this port.
 
+## Main menu
+
+Choose Client to use the keyboard, trackpad, controller and saved connections. Choose Host to set up this computer for remote control. Select Start host when ready. Return using Main menu on the host screen, the Companion Deck logo in Client, or Settings → Main menu. Returning from an active session requires confirmation and keeps paired devices.
+
+## Hosting on Windows
+
+Extract the Windows archive to a stable location. Choose Host on the main menu and select Start host. Leave automatic Windows Firewall setup enabled. Approve the Windows PowerShell prompt when rules are needed. The host itself runs normally. Updates at the same location can reuse the rules. Moving the executable or changing the LAN port may require approval again.
+
+The app requests inbound access only for its executable on the selected TCP port and UDP 7942 for discovery. Private networks use the local subnet. For Windows Mobile Hotspot, turn it on before starting the host. The extra rules target the detected sharing adapter and its IPv4 subnet. Restart hosting after enabling a hotspot. Ordinary public Wi-Fi is excluded from automatic setup. Use existing rules by clearing the checkbox if your network is managed.
+
+Stop hosting and select Remove firewall rules before deleting a portable copy. This removes only Companion Deck’s managed rules. Existing Windows rules and administrator policies are preserved. Network isolation on a router can still prevent devices from reaching each other. Use a trusted network and keep the pairing code private.
+
 ## Themes
 
 Open Settings → Theme and choose Steam (default) or Xbox 360 NXE. The controller logo appears in white on Steam and green on Xbox, including during startup. The preview takes effect immediately and the selection is remembered on this device. Reset preferences returns to Steam. Companion Deck keeps the previous application identifier and discovery protocol for existing installations.
