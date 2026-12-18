@@ -50,10 +50,22 @@ server.listen(0, "127.0.0.1", async () => {
             window.handler = data.handler;
             return 1;
           }
-          if (cmd === "report") window.reports.push(data.report);
+          if (cmd === "report") {
+            window.reports.push(data.report);
+            if (window.delayFirstReport) {
+              window.delayFirstReport = false;
+              await new Promise((r) => setTimeout(r, 180));
+            }
+          }
           if (cmd === "config") return { linux: true, last: "localhost" };
           if (cmd === "status")
-            return { name: "Test Host", pointer: true, gamepad: true };
+            return {
+              name: "Test Host",
+              pointer: true,
+              gamepad: true,
+              audio: { volume: 75 },
+              brightness: 80,
+            };
           if (cmd === "pointer") window.results.push(...data.frames);
           if (cmd === "action") window.results.push(data.data.keys);
         },
@@ -117,6 +129,90 @@ server.listen(0, "127.0.0.1", async () => {
     );
     console.log(
       "Native input discovery, live buttons, mouse motion, XUSB and disconnect passed",
+    );
+    const button = (name) => p.getByRole("button", { name, exact: true });
+    await p.evaluate(() => {
+      window.results = [];
+      window.reports = [];
+      window.delayFirstReport = true;
+    });
+    await button("System").tap();
+    for (const [width, height] of [
+      [1280, 800],
+      [1280, 720],
+      [660, 440],
+      [1160, 740],
+      [1920, 1080],
+      [1280, 800],
+    ]) {
+      await p.setViewportSize({ width, height });
+      await p.waitForTimeout(100);
+      if (process.env.SCREEN_DIR)
+        await p.screenshot({
+          path: path.join(
+            process.env.SCREEN_DIR,
+            "system-" + width + "-" + height + ".png",
+          ),
+        });
+      const clipped = await p
+        .locator(".system,.system .panel,.actions button")
+        .evaluateAll((list) =>
+          list
+            .filter(
+              (e) =>
+                e.scrollWidth > e.clientWidth + 1 ||
+                e.scrollHeight > e.clientHeight + 1,
+            )
+            .map((e) => [e.innerText, e.clientHeight, e.scrollHeight]),
+        );
+      if (clipped.length) {
+        console.error(width, height, clipped);
+        process.exitCode = 1;
+      }
+    }
+    for (const label of ["Copy", "Cut", "Paste"]) await button(label).tap();
+    assert.deepStrictEqual(
+      await p.evaluate(() =>
+        window.results.filter((v) => typeof v === "string"),
+      ),
+      ["Ctrl+C", "Ctrl+X", "Ctrl+V"],
+    );
+    await button("Xbox Home").tap();
+    await p.waitForFunction(() => window.reports.length >= 2);
+    assert.deepStrictEqual(
+      await p.evaluate(() => window.reports.slice(0, 2).map((r) => r[1])),
+      [4, 0],
+    );
+    await send(1, 1);
+    await button("Controller").tap();
+    const c = await p.context().newCDPSession(p);
+    const point = async (name, id) => {
+      let r = await button(name).boundingBox();
+      return { id, x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    };
+    const select = await point("Select", 1),
+      start = await point("Start", 2);
+    const touch = (type, ...touchPoints) =>
+      c.send("Input.dispatchTouchEvent", { type: "touch" + type, touchPoints });
+    await touch("Start", select);
+    await touch("Start", select, start);
+    await p.waitForFunction(() =>
+      window.reports.some((r) => r[0] === 48 && r[1] === 16 && r[5] === 127),
+    );
+    await touch("Cancel");
+    await p.waitForFunction(
+      () => window.reports.at(-1)?.[0] === 0 && window.reports.at(-1)[1] === 16,
+    );
+    await button("Xbox Home").tap();
+    await p.waitForFunction(() =>
+      window.reports.some((r) => r[1] === 20 && r[5] === 127),
+    );
+    await button("Keyboard").tap();
+    await p.waitForFunction(() => window.reports.at(-1)?.[1] === 16);
+    await button("Mouse").tap();
+    await p.waitForFunction(() => window.reports.at(-1)?.length === 0);
+    console.log(
+      "Clipboard, delayed Guide tap, held Select+Start, physical axes/buttons and cancellation passed",
     );
   } catch (e) {
     console.error(e);

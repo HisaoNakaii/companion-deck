@@ -222,6 +222,7 @@ export function controller(
   blocked: () => boolean,
   devices: (devices: Device[]) => void,
   move: (x: number, y: number) => void,
+  panelOpen: () => boolean,
   send: (v: number[]) => Promise<any>,
   fail: (e: any) => void,
 ) {
@@ -232,6 +233,26 @@ export function controller(
     sent = 0,
     active = "",
     pending = false;
+  // Serialize touch edges separately from the latest analog sample. A cold
+  // virtual controller may take longer to connect than a tap lasts.
+  const edges: number[] = [];
+  let mask = 0,
+    releaseAt = 0,
+    touchSession = false;
+  function setButtons(next: number) {
+    if (next === (edges.at(-1) ?? mask)) return;
+    if (edges.length >= 16) {
+      resetButtons();
+      return;
+    }
+    edges.push(next);
+  }
+  function resetButtons() {
+    mask = 0;
+    releaseAt = 0;
+    edges.length = 0;
+    touchSession = false;
+  }
   function tick() {
     const now = performance.now(),
       dt = now - last;
@@ -270,51 +291,81 @@ export function controller(
         })),
       );
     }
-    if (!playing() || !online() || !p || (active && session(p) !== active)) {
-      if (playing() && (!p || (active && session(p) !== active)))
-        fail("Controller disconnected or changed");
-      if (active) {
-        active = "";
-        prev = "";
-        send([]).catch(fail);
-      }
-      if (
-        !p ||
-        !online() ||
-        playing() ||
-        !opts.joystick ||
-        blocked() ||
-        !document.hasFocus() ||
-        document.hidden
-      ) {
-        stick.reset();
-        return;
-      }
+    const focused = document.hasFocus() && !document.hidden;
+    if (playing() && (!p || (active && session(p) !== active))) {
+      resetButtons();
+      fail("Controller disconnected or changed");
+    }
+    const forwarding = playing() && online() && !!p;
+    if (!online() || !focused || !panelOpen()) resetButtons();
+    if (
+      forwarding ||
+      !p ||
+      !online() ||
+      !opts.joystick ||
+      blocked() ||
+      !focused
+    ) {
+      stick.reset();
+    } else {
       const [dx, dy] = stick.sample(p, opts, now, dt);
       if (dx || dy) move(dx, dy);
-      return;
     }
-    stick.reset();
-    const data =
-      document.hasFocus() && !document.hidden ? encode(p) : Array(12).fill(0);
-    if (!pending && (String(data) !== prev || now - sent >= 200)) {
-      active = session(p);
-      pending = true;
-      sent = now;
-      prev = String(data);
-      send(data)
-        .catch(fail)
-        .finally(() => (pending = false));
+    if (pending) return;
+    if (active && !forwarding && !mask && !edges.length) touchSession = false;
+    // A second finger can press immediately. Only defer releasing a
+    // newly sent button until the host has had a chance to sample it.
+    if (edges.length && (now >= releaseAt || !(mask & ~edges[0]))) {
+      mask = edges.shift()!;
+      releaseAt = 0;
+      touchSession = true;
     }
+    const sending = forwarding || touchSession;
+    if (!sending && !prev) return;
+    // Close the stream on leaving System in mouse mode. A zero-length
+    // report causes the host to release and detach the virtual pad.
+    const data = !sending
+      ? []
+      : forwarding && focused && p
+        ? encode(p)
+        : Array(12).fill(0);
+    if (sending) {
+      data[0] |= mask & 255;
+      data[1] |= mask >>> 8;
+    }
+    active = forwarding && p ? session(p) : "";
+    const key = String(data);
+    if (key === prev && now - sent < 200) return;
+    const pressed = mask;
+    pending = true;
+    prev = key;
+    send(data)
+      .then(() => {
+        sent = performance.now();
+        if (pressed && pressed === mask && !releaseAt) releaseAt = sent + 65;
+      })
+      .catch((e) => {
+        resetButtons();
+        active = "";
+        prev = "";
+        fail(e);
+      })
+      .finally(() => {
+        pending = false;
+      });
   }
   const id = setInterval(tick, 8);
   function blur() {
     stick.reset();
-    if (active) send(Array(12).fill(0)).catch(fail);
+    resetButtons();
+    tick();
   }
   window.addEventListener("blur", blur);
-  return () => {
-    window.removeEventListener("blur", blur);
-    clearInterval(id);
+  return {
+    setButtons,
+    stop() {
+      window.removeEventListener("blur", blur);
+      clearInterval(id);
+    },
   };
 }

@@ -1,7 +1,7 @@
 {
   "productName": "Legion Touch",
   "identifier": "app.legiontouch.remote",
-  "version": "0.4.2-alpha.1",
+  "version": "0.4.3-alpha.1",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

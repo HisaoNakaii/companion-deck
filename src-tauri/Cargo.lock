@@ -1578,7 +1578,7 @@ dependencies = [
 
 [[package]]
 name = "legion-touch"
-version = "0.4.2-alpha.1"
+version = "0.4.3-alpha.1"
 dependencies = [
  "dunce",
  "httparse",

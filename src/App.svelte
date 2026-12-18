@@ -41,8 +41,10 @@
     type NativeSnapshot,
     type Device,
   } from "./controller";
+  import QuickActions from "./QuickActions.svelte";
   import ExitDialog from "./ExitDialog.svelte";
   import TrackpadLayout from "./TrackpadLayout.svelte";
+  let setButtons: (mask: number) => void = () => {};
   let exitDialog: ExitDialog;
   let exiting = $state(false);
   const native = isTauri();
@@ -359,7 +361,7 @@
         frame(0, 0, 0, mask);
     }, 900);
     let t = setInterval(poll, 3000);
-    let stop = controller(
+    const input = controller(
       () => !!online && !exiting,
       () => playing,
       () => prefs,
@@ -375,18 +377,20 @@
         }
       },
       (x, y) => frame(x, y, 0, mask),
+      () => prefs.tab === 1 && !!remote?.gamepad && !modal && !exiting,
       (r) => call("report", { report: r }),
       (e) => {
         playing = false;
         notify(e);
       },
     );
+    setButtons = input.setButtons;
     return () => {
       disposed = true;
       unsubscribe?.();
       clearInterval(t);
       clearInterval(heartbeat);
-      stop();
+      input.stop();
     };
   });
 </script>
@@ -522,6 +526,12 @@
               <Icon />
             </button>{/each}
         </div>
+        <QuickActions
+          clipboardEnabled={online && !exiting && !modal}
+          gamepadEnabled={!!remote?.gamepad && !exiting && !modal}
+          shortcut={(keys) => action({ type: "key", keys })}
+          buttons={(mask) => setButtons(mask)}
+        />
       </div>
     {:else}<Deck {action} {notify} />{/if}
   </section>
