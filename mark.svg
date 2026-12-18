@@ -1,7 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512">
-  <defs><clipPath id="shape"><rect width="512" height="512" rx="115"/></clipPath></defs>
-  <g clip-path="url(#shape)">
-    <rect width="512" height="512" fill="#0d202d"/>
-    <image xlink:href="src/companion-deck.png" width="512" height="512" preserveAspectRatio="xMidYMid meet"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 569 544">
+  <style>
+    /* Keep fine strokes legible when the mark is reduced to toolbar size. */
+    @media (max-width: 90px) {
+      path { stroke-width: 7; }
+      path:nth-child(-n+3) { stroke-width: 13; }
+    }
+  </style>
+  <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="6" d="M38 286V135A104 104 0 0 1 142 31H425A104 104 0 0 1 529 135V286 M38 425Q49 522 142 522H425Q516 522 529 425" />
+    <path stroke-width="4.5" d="M211 126Q282 65 356 126M233 147Q283 106 335 148M252 169Q283 143 316 169 M257 197H133Q65 197 57 248L38 380C30 432 82 458 104 432L130 399Q142 384 157 384H410Q427 384 437 397L463 431C488 461 539 427 529 379L511 248Q503 197 435 197H311 M71 215Q70 194 89 190L124 182Q137 180 140 197M496 215Q496 195 477 190L443 182Q431 180 427 197M50 300L130 396M518 300L438 395 M268 218H169Q157 218 157 230V352Q157 365 169 365H397Q410 365 410 352V230Q410 218 398 218H299 M283 206V252" />
+    <path stroke-width="4.5" d="M263 252H304C322 238 347 240 355 268L366 312C373 342 346 351 331 332L320 318Q316 312 309 312H259Q252 312 248 318L237 332C222 350 195 343 202 312L213 268C220 243 242 237 263 252Z M229 281H256M242 268V294M274 296H292" />
+    <path stroke-width="3.5" d="M96 245H117V261L106.5 272L96 261Z M101 258L106.5 252L112 258" />
+    <path stroke-width="4" d="M115 338H136Q141 338 141 343V349Q141 354 136 354H115Q110 354 110 349V343Q110 338 115 338Z" />
+    <path stroke-width="4" d="M431 338H452Q457 338 457 343V349Q457 354 452 354H431Q426 354 426 349V343Q426 338 431 338Z" />
+    <path stroke-width="3.5" d="M140.5 268.5L140.5 289.5L124.5 289.5L113.5 279L124.5 268.5Z M127.5 273.5L133.5 279L127.5 284.5" />
+    <path stroke-width="3.5" d="M117 313L96 313L96 297L106.5 286L117 297Z M112 300L106.5 306L101 300" />
+    <path stroke-width="3.5" d="M72.5 289.5L72.5 268.5L88.5 268.5L99.5 279L88.5 289.5Z M85.5 284.5L79.5 279L85.5 273.5" />
+    <path stroke-width="4.5" d="M273 195a10.5 10.5 0 1 0 21 0a10.5 10.5 0 1 0 -21 0" />
+    <path stroke-width="3" d="M319.7 268a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0" />
+    <path stroke-width="3" d="M319.7 294a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0" />
+    <path stroke-width="3" d="M307.7 281a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0" />
+    <path stroke-width="3" d="M332.7 281a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0" />
+    <path stroke-width="3" d="M448 241a13 13 0 1 0 26 0a13 13 0 1 0 -26 0" />
+    <path stroke-width="3" d="M423 269a13 13 0 1 0 26 0a13 13 0 1 0 -26 0" />
+    <path stroke-width="3" d="M448 296a13 13 0 1 0 26 0a13 13 0 1 0 -26 0" />
+    <path stroke-width="3" d="M473 269a13 13 0 1 0 26 0a13 13 0 1 0 -26 0" />
+    <path stroke-width="2.6" d="M457 236L465 246M465 236L457 246M432 264L440 274M440 264L432 274" />
+    <path stroke-width="2.6" d="M457 301L461 290L465 301M459 297H463" />
+    <path stroke-width="2.6" d="M483 263V275H487C492 275 492 269 487 269H483H487C491 269 491 263 487 263Z" />
   </g>
 </svg>

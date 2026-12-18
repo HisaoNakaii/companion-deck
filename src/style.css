@@ -105,11 +105,8 @@ header {
   gap: 0.55em;
   white-space: nowrap;
 }
-.brand img {
+.brand .deck-logo {
   width: min(2.25em, 6.4vh);
-  height: auto;
-  border-radius: 22%;
-  box-shadow: 0 1px 5px #0003;
 }
 .brand b {
   font-weight: 490;

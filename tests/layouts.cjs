@@ -34,11 +34,17 @@ server.listen(0, "127.0.0.1", async () => {
     const tab = (name) => p.getByRole("button", { name, exact: true });
     assert.equal(await p.title(), "Companion Deck");
     assert.equal(await theme(), "steam");
+    const logoColor = () =>
+      p
+        .locator(".brand .deck-logo")
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(await logoColor(), "rgb(255, 255, 255)");
     const keys = await p.locator(".keys").boundingBox();
     const pad = await p.locator(".padrow").boundingBox();
     await tab("Settings").tap();
     await tab("Xbox 360 NXE").tap();
     assert.equal(await theme(), "xbox");
+    assert.equal(await logoColor(), "rgb(25, 113, 10)");
     assert.equal(
       await tab("Xbox 360 NXE").getAttribute("aria-pressed"),
       "true",
@@ -52,6 +58,7 @@ server.listen(0, "127.0.0.1", async () => {
     await p.waitForSelector("#launch", { state: "detached" });
     await tab("Settings").tap();
     await tab("Reset preferences").tap();
+    assert.equal(await logoColor(), "rgb(255, 255, 255)");
     assert.equal(await theme(), "steam");
     await tab("Close").tap();
     console.log(

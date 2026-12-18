@@ -299,10 +299,11 @@
   background: url(./horizon.svg) 50% 100%/100% 100% no-repeat;
   clip-path: ellipse(76% 39% at 50% 100%);
 }
+[data-theme="xbox"] .deck-logo {
+  background-color: var(--accent);
+}
 [data-theme="xbox"] #launch .launch-logo {
-  box-shadow:
-    0 14px 30px #173b1538,
-    0 1px 0 white;
+  filter: drop-shadow(0 4px 10px #36790e26);
 }
 [data-theme="xbox"] #launch .wordmark span {
   color: #357b10;

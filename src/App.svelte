@@ -43,7 +43,6 @@
   } from "./controller";
   import QuickActions from "./QuickActions.svelte";
   import ExitDialog from "./ExitDialog.svelte";
-  import logo from "./companion-deck.png";
   import ThemePicker from "./ThemePicker.svelte";
   import TrackpadLayout from "./TrackpadLayout.svelte";
   let setButtons: (mask: number) => void = () => {};
@@ -410,7 +409,9 @@
 <main oncontextmenu={(e) => e.preventDefault()}>
   <header>
     <div class="brand">
-      <img src={logo} alt="Companion Deck" /><span aria-hidden="true">
+      <i class="deck-logo" role="img" aria-label="Companion Deck"></i><span
+        aria-hidden="true"
+      >
         Companion <b>Deck</b>
       </span>
     </div>

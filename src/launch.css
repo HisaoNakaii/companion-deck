@@ -52,13 +52,17 @@
   gap: calc(var(--lt-size) * 0.24);
   transform: translateY(-4.7vh);
 }
+.deck-logo {
+  display: block;
+  flex: none;
+  aspect-ratio: 569 / 544;
+  background-color: #fff;
+  -webkit-mask: url("../mark.svg") center / contain no-repeat;
+  mask: url("../mark.svg") center / contain no-repeat;
+}
 #launch .launch-logo {
   width: calc(var(--lt-size) * 1.22);
-  height: auto;
-  border-radius: 22%;
-  box-shadow:
-    0 12px 42px #0005,
-    0 0 36px #0dbdff33;
+  filter: drop-shadow(0 0 18px #0dbdff55);
   animation: lt-title 0.6s cubic-bezier(0.18, 0.76, 0.22, 1) both;
 }
 #launch .wordmark {
