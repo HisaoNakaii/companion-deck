@@ -1,4 +1,4 @@
-# Companion Deck · Tauri 0.5.0 Alpha 1
+# Companion Deck · Tauri 0.5.0 Alpha 2
 
 This is a separate Tauri 2 implementation of the Godot 0.3.0 Alpha control surface. It uses Svelte 5, TypeScript, Tailwind 4 and Rust. The platform folder contains the original Windows and Linux helpers used by this port.
 
@@ -10,7 +10,7 @@ Open Settings → Theme and choose Steam (default) or Xbox 360 NXE. The preview 
 
 Below Playback, Copy, Cut and Paste send Ctrl+C, Ctrl+X and Ctrl+V to the focused application on the host. The clipboard stays on the host. The original keyboard Paste key remains available.
 
-Hold Select (View), Home (Xbox Guide) or Start (Menu) to send the corresponding virtual Xbox button. In Controller mode the buttons combine with physical sticks and triggers. In Mouse mode the first tap connects the host virtual controller until you leave System. No physical gamepad is required for these on-screen buttons. Windows needs ViGEmBus. The host decides what the Guide button opens.
+Select (View), Home (Xbox Guide) and Start (Menu) are enabled only in Controller mode. Switch to Mouse mode to release all controller buttons and detach the virtual controller. Clipboard actions remain available in both modes. Windows needs ViGEmBus. The host decides what the Guide button opens.
 
 ## SteamOS controller discovery
 

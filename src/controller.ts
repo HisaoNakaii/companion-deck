@@ -237,9 +237,12 @@ export function controller(
   // virtual controller may take longer to connect than a tap lasts.
   const edges: number[] = [];
   let mask = 0,
-    releaseAt = 0,
-    touchSession = false;
+    releaseAt = 0;
   function setButtons(next: number) {
+    if (!playing() || !online() || !panelOpen()) {
+      resetButtons();
+      return;
+    }
     if (next === (edges.at(-1) ?? mask)) return;
     if (edges.length >= 16) {
       resetButtons();
@@ -251,7 +254,6 @@ export function controller(
     mask = 0;
     releaseAt = 0;
     edges.length = 0;
-    touchSession = false;
   }
   function tick() {
     const now = performance.now(),
@@ -297,7 +299,7 @@ export function controller(
       fail("Controller disconnected or changed");
     }
     const forwarding = playing() && online() && !!p;
-    if (!online() || !focused || !panelOpen()) resetButtons();
+    if (!forwarding || !focused || !panelOpen()) resetButtons();
     if (
       forwarding ||
       !p ||
@@ -312,28 +314,21 @@ export function controller(
       if (dx || dy) move(dx, dy);
     }
     if (pending) return;
-    if (active && !forwarding && !mask && !edges.length) touchSession = false;
+    if (!forwarding && !prev) return;
     // A second finger can press immediately. Only defer releasing a
     // newly sent button until the host has had a chance to sample it.
     if (edges.length && (now >= releaseAt || !(mask & ~edges[0]))) {
       mask = edges.shift()!;
       releaseAt = 0;
-      touchSession = true;
     }
-    const sending = forwarding || touchSession;
-    if (!sending && !prev) return;
-    // Close the stream on leaving System in mouse mode. A zero-length
-    // report causes the host to release and detach the virtual pad.
-    const data = !sending
-      ? []
-      : forwarding && focused && p
-        ? encode(p)
-        : Array(12).fill(0);
-    if (sending) {
+    // Only physical controller forwarding can open a stream. Send one
+    // empty report to detach when forwarding stops, even during a hold.
+    const data = !forwarding ? [] : focused ? encode(p) : Array(12).fill(0);
+    if (forwarding) {
       data[0] |= mask & 255;
       data[1] |= mask >>> 8;
     }
-    active = forwarding && p ? session(p) : "";
+    active = forwarding ? session(p) : "";
     const key = String(data);
     if (key === prev && now - sent < 200) return;
     const pressed = mask;

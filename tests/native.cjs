@@ -177,14 +177,21 @@ server.listen(0, "127.0.0.1", async () => {
       ),
       ["Ctrl+C", "Ctrl+X", "Ctrl+V"],
     );
-    await button("Xbox Home").tap();
-    await p.waitForFunction(() => window.reports.length >= 2);
-    assert.deepStrictEqual(
-      await p.evaluate(() => window.reports.slice(0, 2).map((r) => r[1])),
-      [4, 0],
-    );
-    await send(1, 1);
+    const xbox = ["Select", "Xbox Home", "Start"];
+    await send(0);
+    for (const name of xbox) {
+      assert(await button(name).isDisabled());
+      const r = await button(name).boundingBox();
+      await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2);
+    }
+    await p.waitForTimeout(260);
+    assert.deepStrictEqual(await p.evaluate(() => window.reports), []);
     await button("Controller").tap();
+    for (const name of xbox) assert(await button(name).isEnabled());
+    await button("Xbox Home").tap();
+    await p.waitForFunction(() => window.reports.some((r) => r[1] === 4));
+    await p.waitForFunction(() => window.reports.at(-1)?.[1] === 0);
+    await send(1, 1);
     const c = await p.context().newCDPSession(p);
     const point = async (name, id) => {
       let r = await button(name).boundingBox();
@@ -207,12 +214,29 @@ server.listen(0, "127.0.0.1", async () => {
     await p.waitForFunction(() =>
       window.reports.some((r) => r[1] === 20 && r[5] === 127),
     );
-    await button("Keyboard").tap();
     await p.waitForFunction(() => window.reports.at(-1)?.[1] === 16);
-    await button("Mouse").tap();
+    await touch("Start", select);
+    await p.waitForFunction(() => window.reports.at(-1)?.[0] === 32);
+    await button("Mouse").press("Enter");
+    await touch("Cancel");
     await p.waitForFunction(() => window.reports.at(-1)?.length === 0);
+    for (const name of xbox) assert(await button(name).isDisabled());
+    const count = await p.evaluate(() => window.reports.length);
+    await p.waitForTimeout(450);
+    assert.equal(await p.evaluate(() => window.reports.length), count);
+    assert.equal(
+      await p.evaluate(() => window.reports.filter((r) => !r.length).length),
+      1,
+    );
+    await send(0);
+    await button("Controller").tap();
+    await p.waitForFunction(() => window.reports.at(-1)?.length === 12);
+    assert.deepStrictEqual(
+      await p.evaluate(() => window.reports.at(-1)),
+      Array(12).fill(0),
+    );
     console.log(
-      "Clipboard, delayed Guide tap, held Select+Start, physical axes/buttons and cancellation passed",
+      "Mouse lockout, delayed Guide, multitouch, release and clean re-entry passed",
     );
   } catch (e) {
     console.error(e);

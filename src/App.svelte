@@ -533,7 +533,7 @@
         </div>
         <QuickActions
           clipboardEnabled={online && !exiting && !modal}
-          gamepadEnabled={!!remote?.gamepad && !exiting && !modal}
+          gamepadEnabled={playing && !!remote?.gamepad && !exiting && !modal}
           shortcut={(keys) => action({ type: "key", keys })}
           buttons={(mask) => setButtons(mask)}
         />

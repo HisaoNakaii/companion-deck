@@ -1,7 +1,7 @@
 {
   "productName": "Companion Deck",
   "identifier": "app.legiontouch.remote",
-  "version": "0.5.0-alpha.1",
+  "version": "0.5.0-alpha.2",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
