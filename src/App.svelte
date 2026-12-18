@@ -43,6 +43,8 @@
   } from "./controller";
   import QuickActions from "./QuickActions.svelte";
   import ExitDialog from "./ExitDialog.svelte";
+  import logo from "./companion-deck.png";
+  import ThemePicker from "./ThemePicker.svelte";
   import TrackpadLayout from "./TrackpadLayout.svelte";
   let setButtons: (mask: number) => void = () => {};
   let exitDialog: ExitDialog;
@@ -60,6 +62,7 @@
     resumeStickAt = performance.now() + 120;
   }
   const defaults = {
+    theme: "steam",
     touchSpeed: 3.5,
     scrollSpeed: 1.2,
     stickSpeed: 2,
@@ -81,6 +84,10 @@
     remember: true,
     recent: [] as string[],
     ...JSON.parse(localStorage.prefs || "{}"),
+  });
+  if (prefs.theme !== "xbox") prefs.theme = "steam";
+  $effect.pre(() => {
+    document.documentElement.dataset.theme = prefs.theme;
   });
   const selected = $derived(
     prefs.device
@@ -403,11 +410,9 @@
 <main oncontextmenu={(e) => e.preventDefault()}>
   <header>
     <div class="brand">
-      <svg viewBox="0 0 106 79" width="41" fill="currentColor">
-        <path
-          d="M28 0h21L28 60h46l-7 19H0zM58 0h48l-7 19H85L74 51H53l11-32H51z"
-        />
-      </svg><span>Legion <b>Touch</b></span>
+      <img src={logo} alt="Companion Deck" /><span aria-hidden="true">
+        Companion <b>Deck</b>
+      </span>
     </div>
     <nav>
       {#each tabs as tab, i}{@const Icon = icons[i]}<button
@@ -587,6 +592,7 @@
         <button aria-label="Close" onclick={() => (modal = "")}><X /></button>
       </div>
       {#if modal === "Settings"}
+        <ThemePicker bind:theme={prefs.theme} />
         <TrackpadLayout bind:position={prefs.position} />
         <label>
           Key label size · {prefs.scale}%<input
@@ -713,7 +719,7 @@
                 <p>
                   {devices.length
                     ? "Choose a controller above."
-                    : "Press a gamepad button while Legion Touch is focused. The trackpad works independently."}
+                    : "Press a gamepad button while Companion Deck is focused. The trackpad works independently."}
                 </p>
               {/if}
               <label>
@@ -749,7 +755,7 @@
           Reset preferences
         </button>
         {#if native}<button onclick={() => exitDialog.ask()}>
-            Quit Legion Touch
+            Quit Companion Deck
           </button>{/if}
       {:else}
         <div class="segments">

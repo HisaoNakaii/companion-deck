@@ -1,6 +1,10 @@
-# Legion Touch · Tauri 0.4.3 Alpha 1
+# Companion Deck · Tauri 0.5.0 Alpha 1
 
 This is a separate Tauri 2 implementation of the Godot 0.3.0 Alpha control surface. It uses Svelte 5, TypeScript, Tailwind 4 and Rust. The platform folder contains the original Windows and Linux helpers used by this port.
+
+## Themes
+
+Open Settings → Theme and choose Steam (default) or Xbox 360 NXE. The preview takes effect immediately and the selection is remembered on this device. Reset preferences returns to Steam. Companion Deck keeps the previous application identifier and discovery protocol for existing installations.
 
 ## System quick actions
 
@@ -20,7 +24,7 @@ The bundled x86-64 Linux libSDL3.so.0 is built from Debian libsdl3_3.2.10+ds.ori
 
 ## Pointer update
 
-If updating Windows, quit the old host and extract the entire archive before starting LegionTouch.exe. Keep existing pairings. Windows now sends relative motion directly through SendInput.
+If updating Windows, quit the old host and extract the entire archive before starting CompanionDeck.exe. Keep existing pairings. Windows now sends relative motion directly through SendInput.
 
 Trackpad, scrolling and stick speed have separate settings. The old shared speed is replaced with defaults of 3.5×, 1.2× and 2× respectively. For touch only, clear Joystick mouse. For stick control, release the stick briefly when returning to Mouse mode or after a gesture. Automatic detection needs a standard mapping. If the axis display in Settings shows a permanent extreme, select your controller and a pair of axes that rest near zero and respond independently to horizontal and vertical movement.
 
@@ -30,19 +34,19 @@ A new remembered pairing must complete its first status check within two minutes
 
 Open Settings and choose Above, Right or Below under Trackpad position. Above is the default. The choice persists when the pad is hidden or the app restarts. Reset preferences restores Above. The keyboard still works with the pad hidden. The same gesture and input modules serve all layouts.
 
-Use the title bar close button, Alt+F4 or Settings → Quit Legion Touch. Cancel or Escape returns to the app. Quit ends active connections, stops hosting and preserves remembered device preferences.
+Use the title bar close button, Alt+F4 or Settings → Quit Companion Deck. Cancel or Escape returns to the app. Quit ends active connections, stops hosting and preserves remembered device preferences.
 
 ## Linux x86-64
 
-Extract the entire tar.gz archive and run ./LegionTouch from its directory. The archive sets the executable bit. Keep platform/linux alongside the binary. If a transfer strips permissions, use chmod +x LegionTouch. Run as your normal desktop user.
+Extract the entire tar.gz archive and run ./CompanionDeck from its directory. The archive sets the executable bit. Keep platform/linux alongside the binary. If a transfer strips permissions, use chmod +x CompanionDeck. Run as your normal desktop user.
 
-This is a dynamically linked GNU/Linux executable built against Debian 12 libraries. It needs glibc 2.34 or newer, GTK 3, WebKitGTK 4.1, JavaScriptCoreGTK 4.1, libsoup 3 and their dependencies. On SteamOS, try Desktop Mode first. Use ldd ./LegionTouch to check for missing libraries. A stock installation may lack WebKitGTK 4.1.
+This is a dynamically linked GNU/Linux executable built against Debian 12 libraries. It needs glibc 2.34 or newer, GTK 3, WebKitGTK 4.1, JavaScriptCoreGTK 4.1, libsoup 3 and their dependencies. On SteamOS, try Desktop Mode first. Use ldd ./CompanionDeck to check for missing libraries. A stock installation may lack WebKitGTK 4.1.
 
 The launch requirements are separate from host input support. X11 and xdotool provide keyboard and mouse injection. On Wayland use Client mode or select an X11 session to host these actions. Volume uses wpctl. Linux controller hosting uses Python 3 and writable uinput. Bluetooth uses BlueZ and the included Python wheel. The Linux client includes native SDL3 gamepad support.
 
 ## Run on Windows
 
-Extract the complete Windows ZIP. Keep WebView2Loader.dll and the platform directory beside LegionTouch.exe. On SteamOS, install the Flatpak instead. Windows needs WebView2 and Windows PowerShell. The portable build is unsigned.
+Extract the complete Windows ZIP. Keep WebView2Loader.dll and the platform directory beside CompanionDeck.exe. On SteamOS, install the Flatpak instead. Windows needs WebView2 and Windows PowerShell. The portable build is unsigned.
 
 1. On the PC, open **Connect → Host**, choose a name and code, then **Start host**. Leave the application running. Close the panel to see the status bar. Reopen it to stop hosting.
 2. On the handheld, use **Connect → Client → Find hosts** or enter the IPv4 address and port. Enter the code and pair. For a remembered address, leave the code blank to reconnect.

@@ -52,26 +52,17 @@
   gap: calc(var(--lt-size) * 0.24);
   transform: translateY(-4.7vh);
 }
-#launch .monogram {
-  width: calc(var(--lt-size) * 1.33);
-  overflow: visible;
-  filter: drop-shadow(0 0 22px #0dbdff55);
-}
-.monogram .left,
-.monogram .right {
-  animation: lt-join 0.58s cubic-bezier(0.18, 0.76, 0.22, 1) both;
-}
-.monogram .right {
-  --direction: 1;
-}
-.monogram .left {
-  --direction: -1;
-}
-.monogram .reflection {
-  animation: lt-light 0.7s 0.42s cubic-bezier(0.25, 0.5, 0.5, 1) both;
+#launch .launch-logo {
+  width: calc(var(--lt-size) * 1.22);
+  height: auto;
+  border-radius: 22%;
+  box-shadow:
+    0 12px 42px #0005,
+    0 0 36px #0dbdff33;
+  animation: lt-title 0.6s cubic-bezier(0.18, 0.76, 0.22, 1) both;
 }
 #launch .wordmark {
-  font-size: calc(var(--lt-size) * 0.39);
+  font-size: min(9vw, calc(var(--lt-size) * 0.39));
   line-height: 1.2;
   letter-spacing: -0.055em;
   font-weight: 740;
@@ -119,23 +110,6 @@
     transform: translate(2%, -1%);
   }
 }
-@keyframes lt-join {
-  from {
-    transform: translate(
-      calc(var(--direction) * 32px),
-      calc(var(--direction) * -8px)
-    );
-    opacity: 0;
-  }
-}
-@keyframes lt-light {
-  from {
-    transform: translateX(-58px);
-  }
-  to {
-    transform: translateX(128px);
-  }
-}
 @keyframes lt-exit {
   from {
     opacity: 1;
@@ -154,7 +128,6 @@
   #launch .trace::after {
     animation: none !important;
   }
-  #launch .reflection,
   #launch .trace {
     display: none;
   }

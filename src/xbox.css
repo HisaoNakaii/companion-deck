@@ -1,0 +1,315 @@
+/* Companion Deck • Xbox 360 NXE. Keep layout and touch geometry shared. */
+:root[data-theme="xbox"] {
+  color-scheme: light;
+  --ink: #23332b;
+  --label: #39483e;
+  --muted: #46564e;
+  --accent: #19710a;
+  --key-flash: #a9eb3a;
+  --key-ink: #162e0c;
+  --rim: #ffffffd4;
+  --glass: linear-gradient(#fff, #edf0ef 48%, #e0e5e4 52%, #f1f4f2);
+  --green: linear-gradient(
+    170deg,
+    #59a809 0%,
+    #348400 47%,
+    #247900 49%,
+    #186903
+  );
+  --lift: inset 0 1px #fff, 0 2px 0 #7b8885, 0 4px 7px #10291833;
+  color: var(--ink);
+  background: #dfe6de;
+}
+[data-theme="xbox"] main {
+  background:
+    radial-gradient(ellipse 92% 58% at 48% 110%, #fff 0%, transparent 78%),
+    radial-gradient(
+      ellipse 104% 65% at 50% 82%,
+      #d3dcd7 55%,
+      #a9b5af 69%,
+      #f9fff4 69.5%,
+      transparent 70%
+    ),
+    url(./horizon.svg) center top/100% 69% no-repeat,
+    #ced8d1;
+}
+[data-theme="xbox"] :is(header, footer) {
+  background: linear-gradient(#fff, #e7ebe9 62%, #d0d8d4);
+  color: var(--ink);
+  border-color: white;
+  box-shadow: 0 3px 12px #10280044;
+}
+[data-theme="xbox"] footer {
+  box-shadow:
+    0 -1px #7a8a7f,
+    0 -3px 16px #223b241a;
+}
+
+[data-theme="xbox"] .brand b {
+  color: var(--accent);
+}
+[data-theme="xbox"] .brand {
+  font-weight: 620;
+  font-size: 1.26rem;
+}
+[data-theme="xbox"] :is(header, footer) button {
+  color: #354438;
+}
+[data-theme="xbox"] nav button {
+  height: 68%;
+  border-radius: 0.5em;
+}
+[data-theme="xbox"] nav button.chosen::after {
+  display: none;
+}
+[data-theme="xbox"]
+  :is(.preview, .secondary, .mousekey.side svg, .key[aria-label="Space"] svg) {
+  color: #48584d;
+}
+[data-theme="xbox"] .status {
+  background: #627067;
+}
+[data-theme="xbox"] .switch {
+  background: #7e8a7f;
+  box-shadow: inset 0 1px 4px #17261075;
+}
+[data-theme="xbox"] .switch.on {
+  background: #469411;
+}
+[data-theme="xbox"] .switch::before {
+  background: linear-gradient(white, #d3d9d2);
+  box-shadow: 0 1px 3px #15251085;
+}
+[data-theme="xbox"] .mode-choice {
+  background: #c5cec7;
+  border-color: #aab4ac;
+  box-shadow:
+    inset 0 1px 4px #13320c3b,
+    0 1px white;
+}
+[data-theme="xbox"] footer .mode-choice button {
+  color: #37473c;
+}
+[data-theme="xbox"] footer .mode-choice button[aria-pressed="true"] svg {
+  color: white;
+}
+
+[data-theme="xbox"] :is(.panel, .dialog, .surface > .m-auto) {
+  color: var(--ink);
+  background: linear-gradient(165deg, #fff 4%, #f5f7f6 45%, #dce2df);
+  border: 1px solid var(--rim);
+  border-radius: 0.8rem;
+  box-shadow:
+    inset 0 -2px 2px #71817240,
+    0 2px 3px #26342538,
+    0 10px 24px #142c1429;
+}
+[data-theme="xbox"] .surface > .m-auto {
+  padding: 2.4em;
+}
+[data-theme="xbox"] h2 {
+  font-weight: 530;
+}
+[data-theme="xbox"] .panel h2 svg {
+  color: var(--accent);
+}
+[data-theme="xbox"] .value {
+  font-weight: 430;
+  letter-spacing: -0.045em;
+}
+[data-theme="xbox"] .overlay,
+[data-theme="xbox"] dialog::backdrop {
+  background: #17251cc2;
+}
+[data-theme="xbox"] .dialog {
+  box-shadow: 0 22px 68px #0d261776;
+}
+[data-theme="xbox"] .dialog:has(.stick-settings) > div:first-child {
+  background: #fafbf9;
+}
+[data-theme="xbox"] label {
+  color: var(--label);
+}
+[data-theme="xbox"] :is(input, select, textarea, .readings) {
+  background: white;
+  border-color: #9da99f;
+  color: var(--ink);
+  box-shadow: inset 0 2px 4px #15251014;
+}
+[data-theme="xbox"] input[type="range"] {
+  box-shadow: none;
+}
+[data-theme="xbox"] .stick-settings {
+  background: #e0e6df;
+  border-color: #bdc8bb;
+}
+[data-theme="xbox"] .toast {
+  background: #162819f5;
+  color: white;
+  border-color: #91c75a;
+}
+[data-theme="xbox"] .layouts .diagram b {
+  background:
+    repeating-linear-gradient(to right, transparent 0 5px, #f5faf3 5px 7px),
+    repeating-linear-gradient(
+      to bottom,
+      currentColor 0 4px,
+      transparent 4px 6px
+    );
+}
+
+[data-theme="xbox"] :is(.surface, .dialog) button:where(:not(.track)),
+[data-theme="xbox"] .tools .connect {
+  color: var(--ink);
+  background: var(--glass);
+  border-color: #a2aca3;
+  box-shadow:
+    0 1px white,
+    inset 0 1px white,
+    0 2px 3px #26362731;
+}
+[data-theme="xbox"] :is(.surface, .dialog) button:disabled {
+  opacity: 0.55;
+}
+[data-theme="xbox"] .dialog :is(.layouts, .themes) button[aria-pressed="true"] {
+  color: #175500;
+  background: linear-gradient(135deg, #f6ffe9, #d6efbc);
+  border-color: #448502;
+  box-shadow:
+    0 0 0 1px #448502,
+    inset 0 1px white;
+}
+[data-theme="xbox"] .surface .key,
+[data-theme="xbox"] .surface .mousekey {
+  color: #25332c;
+  background: linear-gradient(#e4ebe6, #c3cec9);
+  box-shadow: var(--lift);
+  border-color: #ffffff80;
+}
+[data-theme="xbox"] .surface .key.letter,
+[data-theme="xbox"] .surface .mousekey:not(.side) {
+  background: linear-gradient(155deg, #fff 20%, #e6ebe9 96%);
+  color: #19261f;
+}
+[data-theme="xbox"] .key i {
+  background: #859189;
+}
+@media (hover: hover) {
+  [data-theme="xbox"]
+    :is(.surface, .dialog, header, footer)
+    button:enabled:hover:where(
+      :not(
+        .track,
+        .chosen,
+        .linked,
+        .primary,
+        .enter,
+        .home,
+        [aria-pressed="true"]
+      )
+    ) {
+    background: linear-gradient(#fcfff6, #d5f7b4);
+    color: #174500;
+    box-shadow:
+      inset 0 0 0 2px #68aa28,
+      0 2px 5px #17320229;
+  }
+}
+[data-theme="xbox"]
+  :is(.surface, .dialog, header, footer)
+  button:is(.primary:enabled, .enter, .active, .chosen, .linked, .home:enabled),
+[data-theme="xbox"] footer .mode-choice button[aria-pressed="true"] {
+  background: var(--green);
+  color: #fff;
+  text-shadow: 0 1px 2px #144006a8;
+  border-color: #447d10;
+  box-shadow:
+    inset 0 1px #c8ff78,
+    0 2px #20590b,
+    0 4px 9px #103a0436;
+}
+[data-theme="xbox"]
+  :is(.surface, .dialog, header, footer)
+  button:enabled:is(:active, .held):not(.track),
+[data-theme="xbox"] .surface button.key.active {
+  background: linear-gradient(#ace84c, #7bc51e);
+  color: var(--key-ink);
+  text-shadow: none;
+  box-shadow: inset 0 2px 5px #28500588;
+}
+[data-theme="xbox"] button:focus-visible {
+  outline: 3px solid #174e08;
+  outline-offset: 2px;
+}
+[data-theme="xbox"] .surface .track:enabled {
+  --accent: #e5ff92;
+  background:
+    radial-gradient(ellipse 50% 120% at center, #054300e0, transparent 98%),
+    url(./horizon.svg) center/100% 100%;
+  color: white;
+  border-color: #edffd0;
+  text-shadow: 0 1px 3px #14400a;
+  box-shadow:
+    inset 0 2px 10px #14310c52,
+    0 2px 5px #0c2b1266;
+}
+[data-theme="xbox"] .track::before {
+  background: radial-gradient(#fff5 0.8px, transparent 1.1px) center/12px 12px;
+}
+[data-theme="xbox"] .track strong {
+  font-size: 1.28em;
+  font-weight: 500;
+}
+[data-theme="xbox"] .track .hint {
+  color: white;
+}
+[data-theme="xbox"] .track .corners {
+  filter: brightness(4) grayscale(1);
+}
+[data-theme="xbox"] .contact {
+  background: radial-gradient(white, #dfff8199 20%, transparent 70%);
+}
+[data-theme="xbox"] .surface .track:active {
+  border-color: white;
+  filter: brightness(1.08);
+}
+[data-theme="xbox"] .surface[data-position="right"] .track {
+  background-size:
+    200% 100%,
+    auto 100%;
+}
+
+[data-theme="xbox"] #launch {
+  background: radial-gradient(
+    ellipse at 50% 32%,
+    white 0%,
+    #f4f8ef 45%,
+    #c6d1c7 100%
+  );
+  color: #303f35;
+}
+[data-theme="xbox"] #launch::before {
+  background: radial-gradient(
+    ellipse 60% 25% at 50% 95%,
+    #ffffffee,
+    transparent
+  );
+}
+[data-theme="xbox"] #launch::after {
+  background: url(./horizon.svg) 50% 100%/100% 100% no-repeat;
+  clip-path: ellipse(76% 39% at 50% 100%);
+}
+[data-theme="xbox"] #launch .launch-logo {
+  box-shadow:
+    0 14px 30px #173b1538,
+    0 1px 0 white;
+}
+[data-theme="xbox"] #launch .wordmark span {
+  color: #357b10;
+}
+[data-theme="xbox"] #launch .trace {
+  background: #28641288;
+}
+[data-theme="xbox"] #launch .trace::after {
+  background: linear-gradient(90deg, #66bd03, #fff);
+}

@@ -24,7 +24,7 @@
 
 <style>
   legend {
-    color: #c8d9ee;
+    color: var(--label, #c8d9ee);
     margin-bottom: 0.75rem;
   }
   .layouts {

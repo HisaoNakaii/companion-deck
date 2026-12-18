@@ -1,7 +1,7 @@
 {
-  "productName": "Legion Touch",
+  "productName": "Companion Deck",
   "identifier": "app.legiontouch.remote",
-  "version": "0.4.3-alpha.1",
+  "version": "0.5.0-alpha.1",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -11,7 +11,7 @@
   "app": {
     "windows": [
       {
-        "title": "Legion Touch",
+        "title": "Companion Deck",
         "width": 1160,
         "height": 740,
         "minWidth": 660,

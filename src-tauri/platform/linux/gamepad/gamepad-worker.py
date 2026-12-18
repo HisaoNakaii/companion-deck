@@ -1,11 +1,11 @@
-"""Expose Legion Touch controller reports as a Linux evdev gamepad."""
+"""Expose Companion Deck controller reports as a Linux evdev gamepad."""
 
 import fcntl
 import os
 import struct
 import sys
 
-DEVICE_NAME = b"Legion Touch Controller"
+DEVICE_NAME = b"Companion Deck Controller"
 REPORT = struct.Struct("<HBBhhhh")
 EVENT = struct.Struct("@llHHi")
 EV_SYN, EV_KEY, EV_ABS = 0, 1, 3

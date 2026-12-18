@@ -67,7 +67,7 @@
   }}
 >
   <div class="dialog">
-    <h2 id="exit-title"><Power color="var(--accent)" />Quit Legion Touch?</h2>
+    <h2 id="exit-title"><Power color="var(--accent)" />Quit Companion Deck?</h2>
     <p id="exit-message">
       {hosting
         ? "Hosting will stop and connected devices will disconnect."

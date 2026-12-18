@@ -30,6 +30,33 @@ server.listen(0, "127.0.0.1", async () => {
     await p.waitForSelector(".keys");
     await p.waitForSelector("#launch", { state: "detached" });
     await p.evaluate(() => document.fonts.ready);
+    const theme = () => p.locator("html").getAttribute("data-theme");
+    const tab = (name) => p.getByRole("button", { name, exact: true });
+    assert.equal(await p.title(), "Companion Deck");
+    assert.equal(await theme(), "steam");
+    const keys = await p.locator(".keys").boundingBox();
+    const pad = await p.locator(".padrow").boundingBox();
+    await tab("Settings").tap();
+    await tab("Xbox 360 NXE").tap();
+    assert.equal(await theme(), "xbox");
+    assert.equal(
+      await tab("Xbox 360 NXE").getAttribute("aria-pressed"),
+      "true",
+    );
+    await tab("Close").tap();
+    assert.deepStrictEqual(await p.locator(".keys").boundingBox(), keys);
+    assert.deepStrictEqual(await p.locator(".padrow").boundingBox(), pad);
+    await p.reload();
+    await p.waitForSelector(".keys");
+    assert.equal(await theme(), "xbox");
+    await p.waitForSelector("#launch", { state: "detached" });
+    await tab("Settings").tap();
+    await tab("Reset preferences").tap();
+    assert.equal(await theme(), "steam");
+    await tab("Close").tap();
+    console.log(
+      "Default, live switching, geometry, persistence and reset passed",
+    );
     for (let pos of ["Right", "Below", "Above"]) {
       await p.getByLabel("Settings").tap();
       await p

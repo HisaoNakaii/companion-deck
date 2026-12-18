@@ -1,4 +1,4 @@
-"""SteamOS Bluetooth LE keyboard, mouse, and media peripheral for Legion Touch."""
+"""SteamOS Bluetooth LE keyboard, mouse, and media peripheral for Companion Deck."""
 
 import asyncio
 import json
@@ -77,7 +77,7 @@ def keyboard_report(chord):
 
 
 def mouse_report(dx, dy, wheel, mask):
-    # Legion Touch orders the buttons left/middle/right. HID uses left/right/middle.
+    # Companion Deck orders the buttons left/middle/right. HID uses left/right/middle.
     buttons = (mask & 25) | ((mask & 2) << 1) | ((mask & 4) >> 1)
     return struct.pack("<Bhhb", buttons, dx, dy, wheel)
 
@@ -217,7 +217,7 @@ class Advertisement(ServiceInterface):
 
     @dbus_property(access=PropertyAccess.READ)
     def LocalName(self) -> "s":
-        return "Legion Touch"
+        return "Companion Deck"
 
     @dbus_property(access=PropertyAccess.READ)
     def ServiceUUIDs(self) -> "as":
@@ -308,7 +308,7 @@ class Peripheral:
             self.publish("confirm", "Confirm the paired PC to enable input.", ready[self.candidate])
         else:
             self.candidate = ""
-            self.publish("pairing", "On Windows, open Add device → Bluetooth → Legion Touch.")
+            self.publish("pairing", "On Windows, open Add device → Bluetooth → Companion Deck.")
 
     async def poll(self):
         while True:

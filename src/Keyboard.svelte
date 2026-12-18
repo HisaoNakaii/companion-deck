@@ -99,14 +99,14 @@
       (e.currentTarget as HTMLElement).animate(
         [
           {
-            background: "#65d5ff",
-            color: "#072338",
+            background: "var(--key-flash, #65d5ff)",
+            color: "var(--key-ink, #072338)",
             transform: "translateY(2px)",
           },
           {
             offset: 0.55,
-            background: "#65d5ff",
-            color: "#072338",
+            background: "var(--key-flash, #65d5ff)",
+            color: "var(--key-ink, #072338)",
             transform: "translateY(2px)",
           },
           {},

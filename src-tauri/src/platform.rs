@@ -196,7 +196,12 @@ impl Adapter {
                 if let Some(exe) = path {
                     Command::new(exe).spawn().map_err(err)?;
                 } else if !cfg!(windows) && alias == "text editor" {
-                    let f = app.path.with_file_name("Legion Touch Notes.txt");
+                    let old = app.path.with_file_name("Legion Touch Notes.txt");
+                    let f = if old.is_file() {
+                        old
+                    } else {
+                        app.path.with_file_name("Companion Deck Notes.txt")
+                    };
                     std::fs::OpenOptions::new()
                         .create(true)
                         .append(true)

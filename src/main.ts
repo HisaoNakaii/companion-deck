@@ -1,5 +1,6 @@
 import "@fontsource-variable/inter/index.css";
 import "./style.css";
+import "./xbox.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
 

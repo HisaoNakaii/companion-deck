@@ -454,5 +454,5 @@ fn main() {
             bluetooth
         ])
         .run(tauri::generate_context!())
-        .expect("Unable to open Legion Touch")
+        .expect("Unable to open Companion Deck")
 }

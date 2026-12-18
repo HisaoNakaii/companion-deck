@@ -1,4 +1,4 @@
-Legion Touch Wi-Fi Controller Test
+Companion Deck Wi-Fi Controller Test
 
 1. Extract the entire build on each device. Keep the gamepad folder
    next to the app executable on both platforms.
@@ -11,15 +11,15 @@ Legion Touch Wi-Fi Controller Test
 4. Tap the Xbox-icon switch labeled Mouse and wait for Controller mode
    to show Connected. Use the handheld's built-in or attached controls.
 5. On a Windows host, open joy.cpl and test the Xbox 360 controller.
-   On a Linux host, look for Legion Touch Controller in Steam's
+   On a Linux host, look for Companion Deck Controller in Steam's
    controller settings and test its inputs.
 6. Tap the switch again to remove the virtual controller and return the
    left stick to cursor control. Touchscreen input works in either mode.
 
-On SteamOS, launch LegionTouch.x86_64. If needed, run chmod +x
-LegionTouch.x86_64 in the extracted folder first.
-If the Steam Deck layout only emits keyboard and mouse events, add Legion
-Touch as a non-Steam app and launch it with a Gamepad layout in Steam.
+On SteamOS, launch CompanionDeck. If needed, run chmod +x
+CompanionDeck in the extracted folder first.
+If the Steam Deck layout only emits keyboard and mouse events, add Companion
+Deck as a non-Steam app and launch it with a Gamepad layout in Steam.
 Linux host pointer and keyboard injection still require an X11 session.
 
 The Windows archive includes the x64 ViGEmClient DLL from the official
