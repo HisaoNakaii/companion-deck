@@ -1,88 +1,131 @@
 # Companion Deck · Tauri 0.5.0 Alpha 3
 
-This is a separate Tauri 2 implementation of the Godot 0.3.0 Alpha control surface. It uses Svelte 5, TypeScript, Tailwind 4 and Rust. The platform folder contains the original Windows and Linux helpers used by this port.
+Turn your Steam Deck, Lenovo Legion Go, or ASUS ROG Ally X into a **3-in-1 couch gaming companion**. Use it as a wireless keyboard and mouse, a customizable macro pad, or a game controller for your PC.
 
-## Main menu
+Launch a game from a Deck, type in chat, adjust the volume, and switch back to your sticks and buttons without leaving the couch. Companion Deck runs on Windows and SteamOS/Linux.
 
-Choose Client to use the keyboard, trackpad, controller and saved connections. Choose Host to set up this computer for remote control. Select Start host when ready. Return using Main menu on the host screen, the Companion Deck logo in Client, or Settings → Main menu. Returning from an active session requires confirmation and keeps paired devices.
+[Installation](#installation) · [Host setup](#launch-as-a-host) · [Client setup](#launch-as-a-client) · [Troubleshooting](#troubleshooting) · [Feedback](#feedback)
 
-## Hosting on Windows
+## Features
 
-Extract the Windows archive to a stable location. Choose Host on the main menu and select Start host. Leave automatic Windows Firewall setup enabled. Approve the Windows PowerShell prompt when rules are needed. The host itself runs normally. Updates at the same location can reuse the rules. Moving the executable or changing the LAN port may require approval again.
+- **Touch keyboard and trackpad** — Tap to click, scroll with two fingers, or hold the left mouse button while dragging with another finger. Place the trackpad above, below, or to the right of the keyboard. Hide it for larger keys.
+- **Custom Decks** — Create pages for your games and apps. Record a shortcut, combine up to 12 shortcuts into a macro, or launch an app using an alias configured on the host. To rearrange tiles, select **Edit**, tap a tile, choose **Move**, then tap its destination.
+- **Mouse and Controller modes** — Move the cursor with the left stick or forward sticks, triggers, and buttons to a virtual gamepad. On a Windows host, games see an Xbox 360 controller through XInput.
+- **On-screen gamepad buttons** — Use **Select**, **Xbox Home**, and **Start** in Controller mode without relying on handheld buttons reserved for system menus.
+- **System controls** — Adjust volume, mute audio, control playback, and change brightness on supported Windows displays, such as built-in laptop screens.
+- **Clipboard shortcuts** — Copy, cut, and paste in the focused app on the host. The clipboard stays on the host.
+- **Personalization** — Choose the default Steam theme or Xbox 360 NXE. Adjust key label size, trackpad speed, scroll speed, stick speed, dead zone, and acceleration.
+- **Connections** — Discover hosts on your local network, pair with a code, and optionally remember trusted devices. Linux also has experimental Bluetooth keyboard and mouse support with BlueZ.
 
-The app requests inbound access only for its executable on the selected TCP port and UDP 7942 for discovery. Private networks use the local subnet. For Windows Mobile Hotspot, turn it on before starting the host. The extra rules target the detected sharing adapter and its IPv4 subnet. Restart hosting after enabling a hotspot. Ordinary public Wi-Fi is excluded from automatic setup. Use existing rules by clearing the checkbox if your network is managed.
+## Installation
 
-Stop hosting and select Remove firewall rules before deleting a portable copy. This removes only Companion Deck’s managed rules. Existing Windows rules and administrator policies are preserved. Network isolation on a router can still prevent devices from reaching each other. Use a trusted network and keep the pairing code private.
+Install Companion Deck on **both devices**. The **Host** is the computer running your game. The **Client** is the handheld you use to control it. The same app lets you choose either role at launch.
 
-## Themes
+Check [GitHub Releases](https://github.com/HisaoNakaii/companion-deck/releases) for packaged builds. If no builds are listed, [run from source](#run-from-source). GitHub’s **Code → Download ZIP** contains source files, not a ready-to-run app.
 
-Open Settings → Theme and choose Steam (default) or Xbox 360 NXE. The controller logo appears in white on Steam and green on Xbox, including during startup. The preview takes effect immediately and the selection is remembered on this device. Reset preferences returns to Steam. Companion Deck keeps the previous application identifier and discovery protocol for existing installations.
+### Windows x64
 
-## System quick actions
+1. Extract the entire Windows ZIP into a folder you plan to keep. Close any older copy before updating.
+2. Keep `WebView2Loader.dll` and the `platform` folder beside `CompanionDeck.exe`. The app needs Windows PowerShell and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/en-us/microsoft-edge/webview2/).
+3. Run `CompanionDeck.exe` and choose **Host** or **Client**. The portable alpha build is unsigned.
 
-Below Playback, Copy, Cut and Paste send Ctrl+C, Ctrl+X and Ctrl+V to the focused application on the host. The clipboard stays on the host. The original keyboard Paste key remains available.
+**Optional for Windows hosts** — Controller mode requires [ViGEmBus 1.22.0](https://github.com/nefarius/ViGEmBus/releases/tag/v1.22.0). The driver project is archived. You can use the keyboard, trackpad, and Decks without installing it.
 
-Select (View), Home (Xbox Guide) and Start (Menu) are enabled only in Controller mode. Switch to Mouse mode to release all controller buttons and detach the virtual controller. Clipboard actions remain available in both modes. Windows needs ViGEmBus. The host decides what the Guide button opens.
+### SteamOS and Linux x86-64
 
-## SteamOS controller discovery
+**Flatpak is the preferred option for SteamOS.**
 
-Install the updated Flatpak on the handheld. The 0.4.1 Windows host remains compatible. In Gaming Mode use the Steam Input Gamepad layout. In Desktop Mode make sure the controller is providing gamepad input. Open Settings → Controller and calibration even before pairing. Look for SDL3, a controller name, changing X/Y readings and button names. If a previous controller selection shows offline, choose Automatic or the listed device.
+1. Switch to Desktop Mode and save the Companion Deck `.flatpak` file in Downloads.
+2. Open the file in Discover and select **Install**. Alternatively, use Konsole. Replace the example filename with the one you downloaded.
 
-The Linux client polls SDL3 and falls back to Web gamepads when no native gamepad is available. The Flatpak requests input access, which needs Flatpak 1.15.6 or newer. A missing input directory, a scan with no recognized gamepad and an unavailable SDL library are reported separately. A gamepad must be exposed by the operating system for detection to work. When several are visible, a single recognized Steam virtual pad has priority. Otherwise choose one explicitly.
+   ```sh
+   cd ~/Downloads
+   flatpak install --user ./CompanionDeck-Main-Menu-SteamOS-x64.flatpak
+   flatpak run app.legiontouch.remote
+   ```
 
-Select Mouse for cursor control. Keep Joystick mouse enabled and briefly release the stick to center it. Select Controller to forward gamepad input to a paired host. A disconnect stops forwarding. Select Controller again after reconnecting.
+3. For Gaming Mode, add Companion Deck to Steam as a non-Steam game, return to Gaming Mode, and select the **Gamepad** layout in Steam Input. The Flatpak needs Flatpak 1.15.6 or newer for controller input access.
 
-The bundled x86-64 Linux libSDL3.so.0 is built from Debian libsdl3_3.2.10+ds.orig.tar.xz with Linux joystick and virtual joystick support, with libudev, HIDAPI joystick, video and audio disabled. Keep it under platform/linux beside the other Linux helpers. The SDL license is in licenses/SDL3.txt. Run cargo test --test linux_pads from src-tauri on Linux x86-64 to exercise a virtual gamepad.
+**Other Linux desktops** — If you have the Linux `.tar.gz` archive, extract it and open a terminal in the folder containing the executable. Keep `platform/linux` beside it and run `./CompanionDeck` as your normal user. If the executable permission was lost, run `chmod +x CompanionDeck` first.
 
-## Pointer update
+The standalone build needs glibc 2.34+, GTK 3, WebKitGTK 4.1, JavaScriptCoreGTK 4.1, and libsoup 3. Run `ldd ./CompanionDeck` to check for missing libraries.
 
-If updating Windows, quit the old host and extract the entire archive before starting CompanionDeck.exe. Keep existing pairings. Windows now sends relative motion directly through SendInput.
+## Launch as a Host
 
-Trackpad, scrolling and stick speed have separate settings. The old shared speed is replaced with defaults of 3.5×, 1.2× and 2× respectively. For touch only, clear Joystick mouse. For stick control, release the stick briefly when returning to Mouse mode or after a gesture. Automatic detection needs a standard mapping. If the axis display in Settings shows a permanent extreme, select your controller and a pair of axes that rest near zero and respond independently to horizontal and vertical movement.
+On the computer running the game, connect to a trusted private network.
 
-A new remembered pairing must complete its first status check within two minutes before the host stores it. If the helper cannot start, the client receives an explanation. Already saved credentials are preserved.
+> [!WARNING]
+> Pairing codes, credentials, and commands travel over the local network **without encryption**. Paired devices can control your logged-in desktop. Keep the code private, avoid public networks, and stop hosting when you’re done.
 
-## Layout and closing
+1. Open Companion Deck and choose **Host**. You’ll see the host connection screen without the client controls.
+2. Set a **Computer name**, check the **LAN port** (default `7943`), and keep the generated **Pairing code** or set your own.
+3. On Windows, leave **Set up Windows Firewall automatically** checked. If using Windows Mobile Hotspot, turn it on before starting the host.
+4. Select **Start host**. Approve the Windows PowerShell prompt if Companion Deck needs to create or update its rules.
+5. Leave the app running. Keep the displayed address, port, and pairing code handy for the client.
 
-Open Settings and choose Above, Right or Below under Trackpad position. Above is the default. The choice persists when the pad is hidden or the app restarts. Reset preferences restores Above. The keyboard still works with the pad hidden. The same gesture and input modules serve all layouts.
+To launch apps from a Deck, expand **Application aliases** before starting the host. On Windows, entries map a short name to an absolute executable path. The built-in aliases include `calculator` and `notepad`.
 
-Use the title bar close button, Alt+F4 or Settings → Quit Companion Deck. Cancel or Escape returns to the app. Quit ends active connections, stops hosting and preserves remembered device preferences.
+**Linux host limitations** — Keyboard and mouse control require an X11 session and `xdotool`. Volume uses `wpctl`. Virtual gamepad hosting requires Python 3 and write access to `/dev/uinput`. LAN brightness, playback controls, and app targeting are unavailable on Linux hosts. SteamOS handhelds can still use Client mode on Wayland.
 
-## Linux x86-64
+## Launch as a Client
 
-Extract the entire tar.gz archive and run ./CompanionDeck from its directory. The archive sets the executable bit. Keep platform/linux alongside the binary. If a transfer strips permissions, use chmod +x CompanionDeck. Run as your normal desktop user.
+1. Connect your handheld to the same trusted network as the host.
+2. Open Companion Deck and select **Client**. If you have a saved connection, the app tries to reconnect automatically.
+3. For a new connection, select **Connect → Find hosts**, then choose your computer. You can also enter the address and port shown on the host, for example `192.168.1.20:7943`.
+4. Enter the host’s pairing code. Leave **Remember this device** checked only on a device you trust.
+5. Select **Pair device**. Open a text editor on the host and try typing a few words from the handheld.
 
-This is a dynamically linked GNU/Linux executable built against Debian 12 libraries. It needs glibc 2.34 or newer, GTK 3, WebKitGTK 4.1, JavaScriptCoreGTK 4.1, libsoup 3 and their dependencies. On SteamOS, try Desktop Mode first. Use ldd ./CompanionDeck to check for missing libraries. A stock installation may lack WebKitGTK 4.1.
+Use **Mouse** for desktop navigation. To play with the handheld’s controls, select **Controller**. Switch back to **Mouse** to release the virtual gamepad. After a disconnect, select **Controller** again to resume forwarding.
 
-The launch requirements are separate from host input support. X11 and xdotool provide keyboard and mouse injection. On Wayland use Client mode or select an X11 session to host these actions. Volume uses wpctl. Linux controller hosting uses Python 3 and writable uinput. Bluetooth uses BlueZ and the included Python wheel. The Linux client includes native SDL3 gamepad support.
+To switch roles, select the Companion Deck logo or **Settings → Main menu** on the client, or **Main menu** on the host. Confirming ends the active session and keeps saved pairings.
 
-## Run on Windows
+## Troubleshooting
 
-Extract the complete Windows ZIP. Keep WebView2Loader.dll and the platform directory beside CompanionDeck.exe. On SteamOS, install the Flatpak instead. Windows needs WebView2 and Windows PowerShell. The portable build is unsigned.
+| Problem | What to try |
+| --- | --- |
+| Find hosts returns nothing | Confirm the host is running. Try its displayed IPv4 address and port. Discovery uses UDP `7942`, while connections use the selected TCP port. |
+| No route to host | Check that both devices are on the main network and can reach each other. Guest Wi-Fi or wireless client isolation can block direct connections even when both devices have internet access. |
+| Connection times out on Windows | Restart hosting with automatic firewall setup enabled. If you enabled Mobile Hotspot after launching the host, restart hosting and use the hotspot address. Existing firewall blocks and administrator policies can still prevent access. |
+| Only Automatic appears under controllers | Open **Settings → Controller and calibration** and move the sticks. On SteamOS, check the Steam Input layout and make sure the handheld is sending gamepad input. |
+| The game doesn’t see a controller | Select **Controller** after pairing. On a Windows host, check for a virtual Xbox 360 controller in `joy.cpl`. |
+| The cursor drifts | Release the stick to center it. Check the live X/Y readings, axis selection, and dead zone in **Controller and calibration**. |
+| Brightness is unavailable | The host display must expose Windows brightness control. Many external monitors don’t. |
 
-1. On the PC, open **Connect → Host**, choose a name and code, then **Start host**. Leave the application running. Close the panel to see the status bar. Reopen it to stop hosting.
-2. On the handheld, use **Connect → Client → Find hosts** or enter the IPv4 address and port. Enter the code and pair. For a remembered address, leave the code blank to reconnect.
-3. Tap the trackpad to click. Hold Left with one finger while sliding another on the pad to drag. Slide two fingers to scroll. Use the Trackpad switch to enlarge the keyboard. Tap a modifier once or hold it. Backspace, space and the arrows repeat. Offline typing appears only in the footer.
-4. In Decks, create a page and tap an empty slot. To move a button on a touchscreen, choose Edit, tap the tile, choose Move and tap a destination. Macros accept up to 12 comma-separated shortcuts. App targets use aliases configured on the host. Windows includes Notepad, Text Editor and Calculator.
-5. Mouse mode uses the left stick. Windows controller hosting requires ViGEmBus and the bundled ViGEmClient library. Linux controller hosting requires Python 3 and writable uinput.
+### Pairings and cleanup
 
-## Network and data
+- Stop hosting and select **Forget paired devices** to revoke saved access. Temporary sessions end when hosting stops or after 24 hours.
+- Before deleting a portable Windows copy, stop hosting and select **Remove firewall rules**. This removes only the rules managed by Companion Deck.
+- Decks and interface preferences use local WebView storage. The app data folder for `app.legiontouch.remote` contains `devices.json`, which stores pairing and connection information without encryption. **Never share this file.**
 
-Use on a trusted private network only. Discovery uses UDP 7942. HTTP actions, LTP and LTG share TCP 7943 by default. Traffic including pairing credentials is plaintext for compatibility. Hosting permits paired clients to operate the logged-in desktop. Stop hosting before leaving the network. Stop and forget devices to revoke saved access. Temporary sessions last up to 24 hours or until hosting stops.
+## Run from source
 
-The Tauri app has separate preferences and does not import Godot settings. Decks and UI preferences use WebView local storage. The app data directory for app.legiontouch.remote contains devices.json with the pairing code, aliases, host-side token hashes and remembered client credentials. The file is not encrypted. Leave Remember unchecked on shared devices. Do not share this file.
+Install Node.js 22.12 or newer, npm, stable Rust, and the [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system. Clone the repository and start the development build.
 
-## Build
+```sh
+git clone https://github.com/HisaoNakaii/companion-deck.git
+cd companion-deck
+npm ci --legacy-peer-deps
+npm run check
+npm run tauri dev
+```
 
-Use Node 22.12+ with npm, Rust stable and the native Tauri 2 build prerequisites for your OS. Run from the tauri folder.
+For a production build, run `npm run tauri build`. To run the Rust tests, run `npm run build` followed by `cargo test --manifest-path src-tauri/Cargo.toml`. The browser regression scripts in `tests/` use Playwright Core and Microsoft Edge.
 
-    npm ci
-    npm run check
-    npm run tauri dev
-    npm run tauri build
+The Linux client includes SDL3 for gamepad detection. The bundled x86-64 library was built from Debian’s `libsdl3_3.2.10+ds.orig.tar.xz` with Linux joystick and virtual joystick support. See the [SDL3 license](licenses/SDL3.txt). On Linux x86-64, run `cargo test --test linux_pads` from `src-tauri` to test a virtual controller.
 
-For a portable build use npm run tauri build -- --no-bundle and distribute platform plus the required WebView loader with the executable. Run npm run build before cargo test --manifest-path src-tauri/Cargo.toml. Tests use local loopback and state reads, without injecting input.
+## Feedback
 
-Linux keyboard and pointer require X11 with xdotool. Audio uses wpctl. Linux LAN brightness, app targeting and media are unsupported. The experimental Bluetooth option runs the included BlueZ helper. No radio toggles. The Windows build was launch-tested. The Linux x64 build was cross-compiled and its dynamic symbols checked against Debian libraries. It was not launched on a Linux desktop. Godot interoperability, real remote input, virtual gamepad drivers, SteamOS and Bluetooth need device testing.
+What would make Companion Deck easier to use from the couch? If you ran into a bug, found an awkward control, or have an idea for a feature, please [open a GitHub issue](https://github.com/HisaoNakaii/companion-deck/issues/new).
 
-Frontend regression scripts in tests use playwright-core and installed Microsoft Edge. Run after npm run build with playwright-core available. The gesture test uses simulated touch and a mock native connection.
+A useful bug report includes these details.
+
+- Your handheld model, client and host operating systems, and Companion Deck version
+- How you connected, such as home Wi-Fi or a Windows hotspot
+- What you did, what you expected, and what happened instead
+- Any error message or screenshot that helps explain the problem
+
+Please hide pairing codes, network addresses, and personal information before posting. For feature requests, tell us which game or task you were trying to use and what got in your way.
+
+## AI disclaimer
+
+Companion Deck was developed with assistance from OpenAI Codex for code, interface design, testing, and documentation. This is an alpha release. Automated tests and simulations don’t cover every handheld, driver, or network setup. Reports from real devices help identify issues we missed.
